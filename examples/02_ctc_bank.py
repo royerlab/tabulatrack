@@ -18,7 +18,9 @@ from tabulatrack.evaluate import evaluate
 from tabulatrack.io import candidate_graph, save_tracks
 
 ds = fetch_ctc("PhC-C2DH-U373")
-candidate_graph(ds / "02_ERR_SEG", ds / "02", "out/u373_02.geff", overwrite=True)
+candidate_graph(
+    labels=ds / "02_ERR_SEG", images=ds / "02", out="out/u373_02.geff", overwrite=True
+)
 
 # %% [markdown]
 # ## Track from the bank
@@ -27,9 +29,9 @@ candidate_graph(ds / "02_ERR_SEG", ds / "02", "out/u373_02.geff", overwrite=True
 # draws exist (`load_bank("ctc", seed=0/1/2)`).
 
 # %%
-bank = load_bank("ctc")
-solution = track("out/u373_02.geff", bank, TrackerConfig.bank())
-save_tracks(solution, "out/u373_02_bank_tracks.geff", overwrite=True)
+bank = load_bank(name="ctc", seed=0)
+solution = track(candidate="out/u373_02.geff", context=bank, config=TrackerConfig.bank())
+save_tracks(solution, out="out/u373_02_bank_tracks.geff", overwrite=True)
 
 metrics = evaluate(solution, ctc_tracks(ds / "02"))
 print({k: round(float(metrics[k]), 4) for k in ("OP_CLB(0)", "LNK", "BIO(0)", "AOGM")})
@@ -43,7 +45,7 @@ print({k: round(float(metrics[k]), 4) for k in ("OP_CLB(0)", "LNK", "BIO(0)", "A
 # %%
 from tabulatrack.io import from_ctc
 
-from_ctc(ds / "01", "out/u373_01.geff", overwrite=True)
-solution = track("out/u373_02.geff", [bank, "out/u373_01.geff"])
+from_ctc(seq_dir=ds / "01", out="out/u373_01.geff", overwrite=True)
+solution = track(candidate="out/u373_02.geff", context=[bank, "out/u373_01.geff"])
 metrics = evaluate(solution, ctc_tracks(ds / "02"))
 print({k: round(float(metrics[k]), 4) for k in ("OP_CLB(0)", "LNK", "BIO(0)", "AOGM")})

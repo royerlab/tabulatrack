@@ -61,9 +61,10 @@ nearby frames. Build them from a segmentation and the raw images:
 ```python
 from tabulatrack.io import candidate_graph, from_ctc, from_tracks
 
-candidate_graph("labels.tif", "images.tif", "movie.geff")  # the movie to track
-from_ctc("Fluo-N2DL-HeLa/01", "ctx.geff")  # context: a CTC training sequence
-from_tracks("labels.tif", "images.tif", "my_tracks.geff", "ctx.geff")  # context: own tracks
+candidate_graph(labels="labels.tif", images="images.tif", out="movie.geff")  # movie to track
+from_ctc(seq_dir="Fluo-N2DL-HeLa/01", out="ctx.geff")  # context: a CTC sequence
+from_tracks(labels="labels.tif", images="images.tif", tracks="my_tracks.geff",
+            out="ctx.geff")  # context: your own tracks
 ```
 
 Images and segmentations can be TIFF stacks, folders with one image per frame, or Zarr
@@ -81,18 +82,20 @@ from tabulatrack import TrackerConfig, track
 from tabulatrack.bank import load_bank
 from tabulatrack.io import save_tracks
 
-solution = track("movie.geff", "ctx.geff")  # another annotated movie
-solution = track("movie.geff", ["ctx_1.geff", "ctx_2.geff"])  # several, pooled
-solution = track("movie.geff", load_bank("ctc"), TrackerConfig.bank())  # no labels
+solution = track(candidate="movie.geff", context="ctx.geff")  # another annotated movie
+solution = track(candidate="movie.geff", context=["ctx_1.geff", "ctx_2.geff"])  # pooled
+solution = track(
+    candidate="movie.geff", context=load_bank("ctc"), config=TrackerConfig.bank()
+)  # no labels
 
-save_tracks(solution, "tracks.geff")  # GEFF
-save_tracks(solution, "01_RES", ctc=True)  # CTC result folder
+save_tracks(solution, out="tracks.geff")  # GEFF
+save_tracks(solution, out="01_RES", ctc=True)  # CTC result folder
 ```
 
 **The CTC context bank** holds labelled links from the 32 CTC training sequences of the
 paper (7 true links and 1 division per sequence, with the false links they imply). It
 ignores pixel size and anisotropy across datasets: a starting point, which your own
-annotations then take over (pool them: `track(movie, [load_bank("ctc"), my_ctx])`).
+annotations then take over (pool them: `track(candidate=movie, context=[load_bank("ctc"), my_ctx])`).
 
 ## Configurations
 

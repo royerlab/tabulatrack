@@ -37,7 +37,9 @@ labels_dir, images_dir = ds / "02_ERR_SEG", ds / "02"
 # ### A. Folders with one TIFF per frame (the CTC layout)
 
 # %%
-candidate_graph(labels_dir, images_dir, "out/formats_folder.geff", overwrite=True)
+candidate_graph(
+    labels=labels_dir, images=images_dir, out="out/formats_folder.geff", overwrite=True
+)
 
 # %% [markdown]
 # ### B. One TIFF stack each, shape (T, [Z,] Y, X)
@@ -45,7 +47,12 @@ candidate_graph(labels_dir, images_dir, "out/formats_folder.geff", overwrite=Tru
 # %%
 tifffile.imwrite("out/labels.tif", np.asarray(load_array(labels_dir)))
 tifffile.imwrite("out/images.tif", np.asarray(load_array(images_dir)))
-candidate_graph("out/labels.tif", "out/images.tif", "out/formats_tiff.geff", overwrite=True)
+candidate_graph(
+    labels="out/labels.tif",
+    images="out/images.tif",
+    out="out/formats_tiff.geff",
+    overwrite=True,
+)
 
 # %% [markdown]
 # ### C. Zarr stores (OME-Zarr works too)
@@ -53,7 +60,12 @@ candidate_graph("out/labels.tif", "out/images.tif", "out/formats_tiff.geff", ove
 # %%
 zarr.save_array("out/labels.zarr", np.asarray(load_array(labels_dir)))
 zarr.save_array("out/images.zarr", np.asarray(load_array(images_dir)))
-candidate_graph("out/labels.zarr", "out/images.zarr", "out/formats_zarr.geff", overwrite=True)
+candidate_graph(
+    labels="out/labels.zarr",
+    images="out/images.zarr",
+    out="out/formats_zarr.geff",
+    overwrite=True,
+)
 
 # %% [markdown]
 # ### D. A segmentation in memory
@@ -64,7 +76,9 @@ candidate_graph("out/labels.zarr", "out/images.zarr", "out/formats_zarr.geff", o
 
 # %%
 labels = np.asarray(load_array(labels_dir))
-candidate_graph(labels, images_dir, "out/formats_array.geff", overwrite=True)
+candidate_graph(
+    labels=labels, images=images_dir, out="out/formats_array.geff", overwrite=True
+)
 
 # %% [markdown]
 # ### E. A candidate GEFF built before
@@ -80,7 +94,7 @@ candidate_graph(labels, images_dir, "out/formats_array.geff", overwrite=True)
 # Candidates come from the CTC segmentation `01_ERR_SEG`, labels from `01_GT/TRA`.
 
 # %%
-from_ctc(ds / "01", "out/ctx_ctc.geff", overwrite=True)
+from_ctc(seq_dir=ds / "01", out="out/ctx_ctc.geff", overwrite=True)
 
 # %% [markdown]
 # ### B. Your own tracks
@@ -97,19 +111,24 @@ import tracksdata as td
 
 gt = td.graph.IndexedRXGraph.from_ctc(ds / "01_GT" / "TRA")
 gt.to_geff("out/my_tracks_01.geff", overwrite=True)
-from_tracks(ds / "01_ERR_SEG", ds / "01", "out/my_tracks_01.geff", "out/ctx_tracks.geff",
-            overwrite=True)
+from_tracks(
+    labels=ds / "01_ERR_SEG",
+    images=ds / "01",
+    tracks="out/my_tracks_01.geff",
+    out="out/ctx_tracks.geff",
+    overwrite=True,
+)
 
 # %% [markdown]
 # ### C. A context GEFF built before
 #
 # Any GEFF written by `from_ctc` or `from_tracks` (it has the link labels `edge_is_gt`
-# and `is_div`). Several contexts can be pooled: `track(movie, [ctx_1, ctx_2])`.
+# and `is_div`). Several contexts can be pooled: `track(candidate=movie, context=[ctx_1, ctx_2])`.
 
 # %% [markdown]
 # ## Track and save
 
 # %%
-solution = track("out/formats_folder.geff", "out/ctx_tracks.geff")
-save_tracks(solution, "out/formats_tracks.geff", overwrite=True)  # GEFF
-save_tracks(solution, "out/formats_RES", ctc=True, overwrite=True)  # CTC result folder
+solution = track(candidate="out/formats_folder.geff", context="out/ctx_tracks.geff")
+save_tracks(solution, out="out/formats_tracks.geff", overwrite=True)  # GEFF
+save_tracks(solution, out="out/formats_RES", ctc=True, overwrite=True)  # CTC folder

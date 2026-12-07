@@ -26,13 +26,15 @@ ds = fetch_ctc("PhC-C2DH-U373")  # downloads ~43 MB into data/ once
 # segmentation `01_ERR_SEG` and labels each link true or false from `01_GT/TRA`.
 
 # %%
-from_ctc(ds / "01", "out/u373_01.geff", overwrite=True)
+from_ctc(seq_dir=ds / "01", out="out/u373_01.geff", overwrite=True)
 
 # %% [markdown]
 # ## Movie to track: candidate links of 02, from a segmentation and the raw images
 
 # %%
-candidate_graph(ds / "02_ERR_SEG", ds / "02", "out/u373_02.geff", overwrite=True)
+candidate_graph(
+    labels=ds / "02_ERR_SEG", images=ds / "02", out="out/u373_02.geff", overwrite=True
+)
 
 # %% [markdown]
 # ## Track
@@ -41,9 +43,13 @@ candidate_graph(ds / "02_ERR_SEG", ds / "02", "out/u373_02.geff", overwrite=True
 # the GPU; set `TrackerConfig(device="cpu")` without one.
 
 # %%
-solution = track("out/u373_02.geff", "out/u373_01.geff", TrackerConfig.ctc())
-save_tracks(solution, "out/u373_02_tracks.geff", overwrite=True)
-save_tracks(solution, "out/u373_02_RES", ctc=True, overwrite=True)  # CTC result folder
+solution = track(
+    candidate="out/u373_02.geff",
+    context="out/u373_01.geff",
+    config=TrackerConfig.ctc(),
+)
+save_tracks(solution, out="out/u373_02_tracks.geff", overwrite=True)
+save_tracks(solution, out="out/u373_02_RES", ctc=True, overwrite=True)  # CTC folder
 
 # %% [markdown]
 # ## Score against the ground truth of 02
