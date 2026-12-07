@@ -101,8 +101,14 @@ def load_edge_data(path: str | Path, max_delta_t: int, raw: bool = False) -> Edg
     na = na.with_columns(pl.col("inertia_tensor").cast(pl.Array(pl.Float32, (3, 3))))
     X_nodes = unpack_array_attrs(na.select(NODE_FEATURES)).to_numpy()
     rows = na.select(NID).with_row_index("row")
+    labels = [k for k in ("edge_is_gt", "is_div") if k in graph.edge_attr_keys()]
+    edges = graph.edge_attrs(attr_keys=[EID, ES, ET, "delta_t", *labels])
+    # a query graph without ground truth has no labels
+    edges = edges.with_columns(
+        [pl.lit(False).alias(k) for k in ("edge_is_gt", "is_div") if k not in labels]
+    )
     info = (
-        graph.edge_attrs(attr_keys=[EID, ES, ET, "edge_is_gt", "delta_t", "is_div"])
+        edges.select([EID, ES, ET, "edge_is_gt", "delta_t", "is_div"])
         .join(rows.rename({"row": "src_row", NID: ES}), on=ES)
         .join(rows.rename({"row": "tgt_row", NID: ET}), on=ET)
         .sort(EID)

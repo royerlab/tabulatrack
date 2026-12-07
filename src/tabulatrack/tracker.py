@@ -28,6 +28,7 @@ from tabulatrack.solver import parental_softmax, solve
 
 @dataclass(frozen=True)
 class TrackerConfig:
+    context_sampling: bool = True
     n_regular: int = 500
     hard_rank_frac: float = 0.3
     ctx_neg_per_pos: int = 4
@@ -81,6 +82,11 @@ class TrackerConfig:
             gap_bridge=0.0,
         )
 
+    @classmethod
+    def bank(cls) -> "TrackerConfig":
+        # a bank is small: fit once on all its rows
+        return replace(cls(), context_sampling=False)
+
 
 @dataclass
 class TrackerInputs:
@@ -94,7 +100,8 @@ class TrackerInputs:
 def _pool_contexts(parts: list[EdgeData]) -> EdgeData:
     if len(parts) == 1:
         return parts[0]
-    offsets = [i * 10_000_000 for i in range(len(parts))]
+    tops = [int(max(d.src.max(), d.tgt.max())) + 1 if d.y.size else 0 for d in parts]
+    offsets = np.cumsum([0, *tops[:-1]]).tolist()
     info = pl.concat(
         [
             d.info.with_columns(
@@ -102,7 +109,7 @@ def _pool_contexts(parts: list[EdgeData]) -> EdgeData:
             )
             for d, o in zip(parts, offsets, strict=True)
         ],
-        how="vertical",
+        how="diagonal_relaxed",
     )
     y = np.concatenate([d.y for d in parts])
     return EdgeData(
@@ -120,17 +127,25 @@ def _load_graph(path: Path) -> td.graph.BaseGraph:
     return td.graph.IndexedRXGraph.from_geff(str(path))[0]
 
 
+Context = str | Path | EdgeData
+
+
+def _context_data(c: Context) -> EdgeData:
+    return c if isinstance(c, EdgeData) else load_edge_data(c, max_delta_t=1)
+
+
 def load_inputs(
-    candidate: str | Path, context: str | Path | Sequence[str | Path]
+    candidate: str | Path, context: Context | Sequence[Context]
 ) -> TrackerInputs:
     candidate = Path(candidate)
-    contexts = [context] if isinstance(context, str | Path) else list(context)
+    single = isinstance(context, str | Path | EdgeData)
+    contexts = [context] if single else list(context)
     graph_dt1 = _load_graph(candidate)
     ea = graph_dt1.edge_attrs(attr_keys=[EID, "delta_t"])
     graph_dt1.bulk_remove_edges(ea.filter(pl.col("delta_t") > 1)[EID].to_list())
     return TrackerInputs(
         d_infer=load_edge_data(candidate, max_delta_t=1),
-        d_ctx=_pool_contexts([load_edge_data(c, max_delta_t=1) for c in contexts]),
+        d_ctx=_pool_contexts([_context_data(c) for c in contexts]),
         graph_dt1=graph_dt1,
         graph_full=_load_graph(candidate),
         candidate_path=candidate,
@@ -144,6 +159,10 @@ def _classifier(cfg: TrackerConfig) -> Any:
 def score_edges(inputs: TrackerInputs, cfg: TrackerConfig) -> np.ndarray:
     clf = _classifier(cfg)
     d_ctx, X_infer = inputs.d_ctx, inputs.d_infer.X
+    if not cfg.context_sampling:
+        clf.fit(d_ctx.X, d_ctx.y)
+        p = clf.predict_proba(X_infer)
+        return np.asarray(p[:, list(clf.classes_).index(1)], dtype=float)
     hard_pool, hard_rivals = hard_rank_pool(d_ctx)
     hard_take = min(round(cfg.hard_rank_frac * hard_pool.size), cfg.n_regular)
     draws = []
@@ -275,7 +294,7 @@ def solve_from_proba(
 
 def track(
     candidate: str | Path,
-    context: str | Path | Sequence[str | Path],
+    context: Context | Sequence[Context],
     config: TrackerConfig | None = None,
 ) -> td.graph.BaseGraph:
     cfg = config or TrackerConfig.ctc()

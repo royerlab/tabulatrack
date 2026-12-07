@@ -6,6 +6,13 @@ import tracksdata as td
 
 from tabulatrack.features import EID, ES, ET
 
+try:  # tracksdata leaves Gurobi's log on; silence it when Gurobi is installed
+    import gurobipy
+
+    gurobipy.setParam("OutputFlag", 0)
+except Exception:  # no gurobipy or no licence: hoct falls back to SCIP
+    pass
+
 
 def parental_softmax(
     proba: np.ndarray, target: np.ndarray, temperature: float, eps: float = 1e-6

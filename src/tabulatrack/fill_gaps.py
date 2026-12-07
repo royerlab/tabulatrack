@@ -2,7 +2,6 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
-import dask.array as da
 import geff
 import numpy as np
 import polars as pl
@@ -10,7 +9,7 @@ import rustworkx as rx
 import scipy.ndimage as ndi
 import skimage as ski
 import tracksdata as td
-from dask.array.image import imread
+from hoct import load_array
 from tracksdata.nodes._mask import Mask
 
 SOL = td.DEFAULT_ATTR_KEYS.SOLUTION
@@ -22,9 +21,9 @@ ET = td.DEFAULT_ATTR_KEYS.EDGE_TARGET
 class InverseGradient:
     def __init__(self, geff_path: str | Path, graph: td.graph.BaseGraph, sigma: float):
         meta = geff.GeffMetadata.read(Path(geff_path))
-        images = imread(str(Path(meta.extra["tracksdata"]["path"]) / "*.tif"))
+        images = load_array(meta.extra["tracksdata"]["path"])
         if "z" in graph.node_attr_keys() and images.ndim == 3:
-            images = da.expand_dims(images, 1)
+            images = images[:, None]
         self._array, self._sigma = images, sigma
         self._cache: dict[int, np.ndarray] = {}
         self.shape = images.shape
