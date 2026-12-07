@@ -56,6 +56,7 @@ def _tabpfn(version: str, temperature: float, n_estimators: int, device: str) ->
         getattr(ModelVersion, version),
         n_estimators=n_estimators,
         softmax_temperature=temperature,
+        average_before_softmax=False,  # tabpfn >= 10.1 defaults to 'auto'
         balance_probabilities=True,
         ignore_pretraining_limits=True,
         device=device,

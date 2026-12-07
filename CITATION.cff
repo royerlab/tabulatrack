@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: TabulaTrack
+type: software
+version: 0.1.0.dev0
+license: BSD-3-Clause
+repository-code: "https://github.com/royerlab/tabulatrack"
+authors:
+  - family-names: Huijben
+    given-names: Teun A. P. M.
+    orcid: "https://orcid.org/0000-0002-8984-2882"
+    affiliation: Biohub
+  - family-names: Bragantini
+    given-names: Jordão
+    orcid: "https://orcid.org/0000-0001-7652-2735"
+    affiliation: Biohub
+  - family-names: Royer
+    given-names: Loïc A.
+    orcid: "https://orcid.org/0000-0002-9991-9724"
+    affiliation: Biohub
+# TODO: add the arXiv identifier (identifiers / url / year) once the preprint is out
+preferred-citation:
+  type: article
+  title: "TabulaTrack: Putting Few-Shot Cell Tracking on the Table"
+  authors:
+    - family-names: Huijben
+      given-names: Teun A. P. M.
+      orcid: "https://orcid.org/0000-0002-8984-2882"
+      affiliation: Biohub
+    - family-names: Bragantini
+      given-names: Jordão
+      orcid: "https://orcid.org/0000-0001-7652-2735"
+      affiliation: Biohub
+    - family-names: Royer
+      given-names: Loïc A.
+      orcid: "https://orcid.org/0000-0002-9991-9724"
+      affiliation: Biohub

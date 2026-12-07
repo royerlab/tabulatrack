@@ -8,11 +8,11 @@ import pooch
 
 from tabulatrack.features import EID, ES, ET, EdgeData
 
-# TODO: release tag and sha256 once the asset is uploaded
+# release assets of royerlab/tabulatrack (downloaded once, then cached)
 BANKS = {
     "ctc": {
         "url": "https://github.com/royerlab/tabulatrack/releases/download/bank-v1/ctc_bank.npz",
-        "sha256": None,
+        "sha256": "01b96ffe501c2c631bc56466a5753b10395bb3ee5a8b8748e7340b443dd12977",
     },
 }
 _OFFSET = 10_000_000
