@@ -79,7 +79,9 @@ def from_ctc(
     seq_dir = Path(seq_dir)
     if labels is None:
         labels = seq_dir.with_name(f"{seq_dir.name}_ERR_SEG")
-    gt = td.graph.IndexedRXGraph.from_ctc(seq_dir.with_name(f"{seq_dir.name}_GT") / "TRA")
+    gt = td.graph.IndexedRXGraph.from_ctc(
+        seq_dir.with_name(f"{seq_dir.name}_GT") / "TRA"
+    )
     return candidate_graph(labels, seq_dir, out, gt_graph=gt, overwrite=overwrite)
 
 
@@ -118,7 +120,10 @@ def _fix_inertia_tensor(graph: td.graph.BaseGraph) -> None:
 
 
 def save_tracks(
-    graph: td.graph.BaseGraph, out: str | Path, ctc: bool = False, overwrite: bool = False
+    graph: td.graph.BaseGraph,
+    out: str | Path,
+    ctc: bool = False,
+    overwrite: bool = False,
 ) -> Path:
     """Write a tracking solution (the output of ``track``).
 

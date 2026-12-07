@@ -19,6 +19,8 @@ ET = td.DEFAULT_ATTR_KEYS.EDGE_TARGET
 
 
 class InverseGradient:
+    """Per-frame edge map 1 / (1 + gradient) of the smoothed raw images."""
+
     def __init__(self, geff_path: str | Path, graph: td.graph.BaseGraph, sigma: float):
         meta = geff.GeffMetadata.read(Path(geff_path))
         images = load_array(meta.extra["tracksdata"]["path"])
@@ -68,6 +70,11 @@ def fill_gaps(
     dilation_radius: int,
     morph_snake_kwargs: dict[str, Any],
 ) -> None:
+    """Fill gaps of up to ``max_gap`` frames in a solution, in place.
+
+    Along each selected link that skips frames, a cell is segmented in every missing
+    frame with a morphological snake and linked in.
+    """
     graph.assign_tracklet_ids(reset=True)
     edge_attrs = graph.edge_attrs().filter(
         pl.col("delta_t") > 1, pl.col("delta_t") <= max_gap

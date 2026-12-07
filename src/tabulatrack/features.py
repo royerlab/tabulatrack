@@ -33,6 +33,13 @@ GEOM = 3 * F
 
 @dataclass
 class EdgeData:
+    """Candidate links as table rows.
+
+    ``X`` holds the features, ``info`` the link table, ``y`` the labels (1 for a true
+    link), ``src``/``tgt`` the node ids, ``eid`` the edge ids and ``is_div`` the
+    division flags.
+    """
+
     X: np.ndarray
     info: pl.DataFrame
     y: np.ndarray
@@ -45,6 +52,10 @@ class EdgeData:
 def frame_shift(
     pos: np.ndarray, t_node: np.ndarray, span: float = 3.0, coarse: float = 4.0
 ) -> dict[float, np.ndarray]:
+    """Global (y, x) shift between consecutive frames, per frame.
+
+    Found by a grid search that minimizes the mean nearest-neighbour distance.
+    """
     frames = {float(tt): pos[t_node == tt] for tt in np.unique(t_node)}
     nn = [cKDTree(p).query(p, k=2)[0][:, 1] for p in frames.values() if len(p) >= 2]
     spacing = float(np.median(np.concatenate(nn))) if nn else 0.0
@@ -76,6 +87,11 @@ def frame_shift(
 
 
 def geometry(X_src: np.ndarray, X_tgt: np.ndarray) -> np.ndarray:
+    """Geometry features of each link.
+
+    Distance, distance per mean cell diameter, log ratio of diameters, log ratio of
+    mean intensities and the axial fraction of the displacement.
+    """
     eps = 1e-8
     d = X_src[:, [Z, Y, X]] - X_tgt[:, [Z, Y, X]]
     dist = np.sqrt((d**2).sum(axis=1))
@@ -94,6 +110,11 @@ def geometry(X_src: np.ndarray, X_tgt: np.ndarray) -> np.ndarray:
 
 
 def load_edge_data(path: str | Path, max_delta_t: int, raw: bool = False) -> EdgeData:
+    """Load the links of a candidate GEFF as table rows.
+
+    Links span at most ``max_delta_t`` frames. With ``raw``, rows hold the source
+    and target node features only, without registration, centring and geometry.
+    """
     graph, _ = td.graph.IndexedRXGraph.from_geff(
         str(path), geff_read_kwargs={"node_props": NODE_FEATURES}
     )
@@ -152,6 +173,11 @@ def load_edge_data(path: str | Path, max_delta_t: int, raw: bool = False) -> Edg
 def sample_context(
     info: pl.DataFrame, n_regular: int, neg_per_pos: int, seed: int
 ) -> np.ndarray:
+    """Indices of the context rows for one fit.
+
+    Up to ``n_regular`` true links plus every division link, and up to
+    ``neg_per_pos`` false links into the target of each sampled true link.
+    """
     rng = np.random.default_rng(seed)
     y = info["edge_is_gt"].to_numpy().astype(int)
     is_div = info["is_div"].to_numpy().astype(bool)
@@ -180,6 +206,10 @@ def sample_context(
 
 
 def hard_rank_pool(d: EdgeData) -> tuple[np.ndarray, dict[int, np.ndarray]]:
+    """True links that are not the shortest link into their target.
+
+    Returns these links and, for each, its false rivals.
+    """
     dist = d.X[:, GEOM]
     order = np.lexsort((dist, d.tgt))
     t_sorted = d.tgt[order]

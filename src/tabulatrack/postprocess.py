@@ -1,6 +1,6 @@
 import numpy as np
 
-from tabulatrack.features import F, X, Y, Z, EdgeData
+from tabulatrack.features import EdgeData, F, X, Y, Z
 
 
 def find_swaps(
@@ -12,6 +12,12 @@ def find_swaps(
     min_p: float,
     max_p: float,
 ) -> list[tuple[int, int, int, int]]:
+    """Pairs of accepted links whose targets are better swapped.
+
+    A swap must shorten the total displacement and is only allowed while both links
+    score below ``min_p`` (and neither above ``max_p``). Returns row indices
+    ``(i1, i2, j1, j2)``: accept ``j1``, ``j2`` instead of ``i1``, ``i2``.
+    """
     edge = {(int(s), int(t)): i for i, (s, t) in enumerate(zip(src, tgt, strict=True))}
     by_src: dict[int, int] = {}
     for i in np.flatnonzero(accepted):
@@ -19,8 +25,8 @@ def find_swaps(
         by_src[s] = -1 if s in by_src else t
     length = np.sqrt((disp**2).sum(axis=1))
     rivals: dict[int, list[int]] = {}
-    for i, t in enumerate(tgt):
-        rivals.setdefault(int(t), []).append(i)
+    for k, t in enumerate(tgt):
+        rivals.setdefault(int(t), []).append(k)
     cand: list[tuple[float, int, int, int, int]] = []
     for a, ta in by_src.items():
         if ta < 0:
@@ -60,6 +66,11 @@ def find_swaps(
 def find_bridges(
     d1: EdgeData, accepted: np.ndarray, d2: EdgeData, mult: float, min_orphan: float
 ) -> np.ndarray:
+    """Links over one missing frame that join a dead end to an orphan cell.
+
+    Only short links (at most ``mult`` times the median step per frame) into cells
+    whose nearest candidate parent is far away. Returns their edge ids.
+    """
     step = np.sqrt(
         ((d1.X[:, [F + Z, F + Y, F + X]] - d1.X[:, [Z, Y, X]]) ** 2).sum(axis=1)
     )

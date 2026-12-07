@@ -12,11 +12,11 @@ from tabulatrack.features import (
     EID,
     ES,
     ET,
+    EdgeData,
     F,
     X,
     Y,
     Z,
-    EdgeData,
     hard_rank_pool,
     load_edge_data,
     sample_context,
@@ -28,6 +28,13 @@ from tabulatrack.solver import parental_softmax, solve
 
 @dataclass(frozen=True)
 class TrackerConfig:
+    """Every setting of the tracker.
+
+    ``TrackerConfig.ctc()`` (the default) is the configuration of the paper for the
+    CTC datasets, ``TrackerConfig.bacteria()`` the one for the bacteria benchmark
+    and ``TrackerConfig.bank()`` the one for the CTC context bank.
+    """
+
     context_sampling: bool = True
     n_regular: int = 500
     hard_rank_frac: float = 0.3
@@ -70,10 +77,12 @@ class TrackerConfig:
 
     @classmethod
     def ctc(cls) -> "TrackerConfig":
+        """Configuration for the CTC datasets (the default)."""
         return cls()
 
     @classmethod
     def bacteria(cls) -> "TrackerConfig":
+        """Configuration for the bacteria benchmark (Causilo scorer)."""
         return replace(
             cls(),
             model="causilo",
@@ -84,12 +93,15 @@ class TrackerConfig:
 
     @classmethod
     def bank(cls) -> "TrackerConfig":
+        """Configuration for the CTC context bank: fit once on all bank rows."""
         # a bank is small: fit once on all its rows
         return replace(cls(), context_sampling=False)
 
 
 @dataclass
 class TrackerInputs:
+    """Query rows, context rows and the candidate graph of one movie."""
+
     d_infer: EdgeData
     d_ctx: EdgeData
     graph_dt1: td.graph.BaseGraph
@@ -137,9 +149,11 @@ def _context_data(c: Context) -> EdgeData:
 def load_inputs(
     candidate: str | Path, context: Context | Sequence[Context]
 ) -> TrackerInputs:
+    """Load the movie to track and its context."""
     candidate = Path(candidate)
-    single = isinstance(context, str | Path | EdgeData)
-    contexts = [context] if single else list(context)
+    contexts: list[Context] = (
+        [context] if isinstance(context, str | Path | EdgeData) else list(context)
+    )
     graph_dt1 = _load_graph(candidate)
     ea = graph_dt1.edge_attrs(attr_keys=[EID, "delta_t"])
     graph_dt1.bulk_remove_edges(ea.filter(pl.col("delta_t") > 1)[EID].to_list())
@@ -157,6 +171,11 @@ def _classifier(cfg: TrackerConfig) -> Any:
 
 
 def score_edges(inputs: TrackerInputs, cfg: TrackerConfig) -> np.ndarray:
+    """Probability of each candidate link of the movie being a true link.
+
+    The scorer is fitted on ``n_draws`` context samples and the predictions are
+    averaged.
+    """
     clf = _classifier(cfg)
     d_ctx, X_infer = inputs.d_ctx, inputs.d_infer.X
     if not cfg.context_sampling:
@@ -279,6 +298,11 @@ def _bridge_and_fill(
 def solve_from_proba(
     inputs: TrackerInputs, cfg: TrackerConfig, proba: np.ndarray
 ) -> td.graph.BaseGraph:
+    """Tracks from link probabilities (deterministic).
+
+    Normalization per target, division head, ILP, swap repair, gap bridging and
+    gap filling.
+    """
     sim, tgt_ids, orphan = parental_softmax(proba, inputs.d_infer.tgt, cfg.temperature)
     ids = solve(
         inputs.graph_dt1,
@@ -288,8 +312,8 @@ def solve_from_proba(
         orphan,
         _solver_config(inputs, cfg, sim),
     )
-    ids = _repair(inputs, cfg, proba, np.asarray(ids))
-    return _bridge_and_fill(inputs, cfg, ids)
+    kept = _repair(inputs, cfg, proba, np.asarray(ids))
+    return _bridge_and_fill(inputs, cfg, kept)
 
 
 def track(
@@ -297,6 +321,25 @@ def track(
     context: Context | Sequence[Context],
     config: TrackerConfig | None = None,
 ) -> td.graph.BaseGraph:
+    """Track a movie.
+
+    Parameters
+    ----------
+    candidate : str or Path
+        Candidate graph (GEFF) of the movie to track, e.g. from
+        ``tabulatrack.io.candidate_graph``.
+    context : str, Path, EdgeData or a sequence of them
+        Labelled links: a context GEFF (``tabulatrack.io.from_ctc`` or
+        ``from_tracks``), a bank (``tabulatrack.bank.load_bank``), or several,
+        pooled.
+    config : TrackerConfig, optional
+        Settings; ``TrackerConfig.ctc()`` by default.
+
+    Returns
+    -------
+    tracksdata graph
+        The tracks: the cells and the selected links.
+    """
     cfg = config or TrackerConfig.ctc()
     inputs = load_inputs(candidate, context)
     return solve_from_proba(inputs, cfg, score_edges(inputs, cfg))

@@ -27,9 +27,56 @@ tabfm = [
     "catboost==1.2.10",
 ]
 test = ["pytest", "scikit-learn"]
+dev = ["pre-commit"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tabulatrack"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+
+# https://docs.astral.sh/ruff/rules
+[tool.ruff.lint]
+pydocstyle = { convention = "numpy" }
+select = [
+    "E",    # style errors
+    "W",    # style warnings
+    "F",    # flakes
+    "D",    # pydocstyle
+    "I",    # isort
+    "UP",   # pyupgrade
+    "C4",   # flake8-comprehensions
+    "B",    # flake8-bugbear
+    "A001", # flake8-builtins
+    "RUF",  # ruff-specific rules
+    "TID",  # flake8-tidy-imports
+]
+ignore = [
+    "D100", # missing docstring in public module
+    "D104", # missing docstring in public package
+    "D105", # missing docstring in magic method
+    "D107", # missing docstring in __init__
+    "D401", # first line in imperative mood
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["D", "S"]
+# notebook-style scripts (# %%): imports inside cells
+"examples/*.py" = ["D", "E402"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+files = "src/**/"
+strict = true
+disallow_any_generics = false
+disallow_subclassing_any = false
+ignore_missing_imports = true
+show_error_codes = true
+pretty = true

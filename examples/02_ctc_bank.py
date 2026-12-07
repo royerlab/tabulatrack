@@ -30,7 +30,9 @@ candidate_graph(
 
 # %%
 bank = load_bank(name="ctc", seed=0)
-solution = track(candidate="out/u373_02.geff", context=bank, config=TrackerConfig.bank())
+solution = track(
+    candidate="out/u373_02.geff", context=bank, config=TrackerConfig.bank()
+)
 save_tracks(solution, out="out/u373_02_bank_tracks.geff", overwrite=True)
 
 metrics = evaluate(solution, ctc_tracks(ds / "02"))

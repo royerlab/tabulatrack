@@ -29,7 +29,9 @@ def fetch_ctc(dataset: str, root: str | Path = "data") -> Path:
 def ctc_tracks(seq_dir: str | Path) -> td.graph.BaseGraph:
     """Ground-truth tracks of a CTC sequence, as a graph (for evaluation)."""
     seq_dir = Path(seq_dir)
-    gt = td.graph.IndexedRXGraph.from_ctc(seq_dir.with_name(f"{seq_dir.name}_GT") / "TRA")
+    gt = td.graph.IndexedRXGraph.from_ctc(
+        seq_dir.with_name(f"{seq_dir.name}_GT") / "TRA"
+    )
     if "z" not in gt.node_attr_keys():
         convert_to_3d(gt)
     return gt

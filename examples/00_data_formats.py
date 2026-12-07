@@ -123,7 +123,8 @@ from_tracks(
 # ### C. A context GEFF built before
 #
 # Any GEFF written by `from_ctc` or `from_tracks` (it has the link labels `edge_is_gt`
-# and `is_div`). Several contexts can be pooled: `track(candidate=movie, context=[ctx_1, ctx_2])`.
+# and `is_div`). Several contexts can be pooled:
+# `track(candidate=movie, context=[ctx_1, ctx_2])`.
 
 # %% [markdown]
 # ## Track and save

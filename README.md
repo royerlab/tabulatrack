@@ -8,6 +8,14 @@ picks a valid lineage.
 > Paper: *TabulaTrack: Putting Few-Shot Cell Tracking on the Table*,
 > T. A. P. M. Huijben, J. Bragantini, L. A. Royer. arXiv: `TODO (link after arXiv)`.
 
+![TabulaTrack overview](docs/overview.png)
+
+**a**, From microscopy images and their segmentation, TabulaTrack builds a graph of
+candidate links, predicts a probability per link and solves for the tracks. **b**, Each
+link is a table row; a tabular foundation model predicts the rows of the movie (query)
+from labelled rows (context), the probabilities are normalized per target cell, a second
+classifier flags divisions, and an integer linear program (ILP) picks the tracks.
+
 ## Install
 
 Python 3.11 or 3.12.

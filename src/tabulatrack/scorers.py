@@ -5,10 +5,13 @@ import numpy as np
 
 
 class PriorBalanced:
+    """Divide a classifier's probabilities by the class prior of its labels."""
+
     def __init__(self, clf: Any) -> None:
         self.clf = clf
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "PriorBalanced":
+        """Fit on the context rows ``X`` with labels ``y``."""
         self.clf.fit(X, y)
         self.classes_ = np.asarray(self.clf.classes_)
         counts = np.array([(np.asarray(y) == c).sum() for c in self.classes_])
@@ -16,15 +19,20 @@ class PriorBalanced:
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Class probabilities of the rows ``X``."""
         p = np.asarray(self.clf.predict_proba(X), dtype=np.float64) / self.prior_
-        return p / p.sum(axis=1, keepdims=True)
+        out: np.ndarray = p / p.sum(axis=1, keepdims=True)
+        return out
 
 
 class SingleClassSafe:
+    """Classifier wrapper that accepts a context with a single class."""
+
     def __init__(self, clf: Any) -> None:
         self.clf = clf
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "SingleClassSafe":
+        """Fit on the context rows ``X`` with labels ``y``."""
         self.classes_ = np.unique(y)
         self._single = self.classes_.size == 1
         if not self._single:
@@ -33,9 +41,11 @@ class SingleClassSafe:
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Class probabilities of the rows ``X``."""
         if self._single:
             return np.ones((len(X), 1))
-        return self.clf.predict_proba(X)
+        p: np.ndarray = self.clf.predict_proba(X)
+        return p
 
 
 def _tabpfn(version: str, temperature: float, n_estimators: int, device: str) -> Any:
@@ -80,12 +90,15 @@ class _InfAsNaN:
         return np.where(np.isinf(X), np.nan, X)
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "_InfAsNaN":
+        """Fit on the context rows ``X`` with labels ``y``."""
         self.clf.fit(self._clean(X), y)
         self.classes_ = np.asarray(self.clf.classes_)
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        return self.clf.predict_proba(self._clean(X))
+        """Class probabilities of the rows ``X``."""
+        p: np.ndarray = self.clf.predict_proba(self._clean(X))
+        return p
 
 
 def _causilo(n_estimators: int, device: str) -> Any:
@@ -110,6 +123,8 @@ def _kumo_model(size: str, device: str) -> Any:
 
 
 class Kumo:
+    """KumoTabular classifier with a scikit-learn interface."""
+
     def __init__(self, size: str, n_estimators: int, device: str) -> None:
         self.size, self.n_estimators, self.device = size, n_estimators, device
 
@@ -121,6 +136,7 @@ class Kumo:
         )
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "Kumo":
+        """Fit on the context rows ``X`` with labels ``y``."""
         import torch
 
         self.classes_ = np.unique(y)
@@ -135,6 +151,7 @@ class Kumo:
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Class probabilities of the rows ``X``."""
         import torch
 
         model = _kumo_model(self.size, self.device)
@@ -148,6 +165,8 @@ class Kumo:
 
 
 class TabDPT:
+    """TabDPT classifier with a scikit-learn interface."""
+
     def __init__(self, n_estimators: int, device: str) -> None:
         from tabdpt import TabDPTClassifier
 
@@ -157,14 +176,17 @@ class TabDPT:
         self.n_estimators = n_estimators
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "TabDPT":
+        """Fit on the context rows ``X`` with labels ``y``."""
         self.classes_ = np.unique(y)
         self.model.fit(np.asarray(X, np.float32), np.searchsorted(self.classes_, y))
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        return self.model.ensemble_predict_proba(
+        """Class probabilities of the rows ``X``."""
+        p: np.ndarray = self.model.ensemble_predict_proba(
             np.asarray(X, np.float32), n_ensembles=self.n_estimators, seed=0
         )
+        return p
 
 
 def _catboost(n_estimators: int, device: str) -> Any:
@@ -192,6 +214,7 @@ OTHERS = {
 
 
 def make_classifier(name: str, n_estimators: int, device: str) -> Any:
+    """Build the scorer ``name``: a TabPFN version or one of ``OTHERS``."""
     if name in TABPFN:
         version, temperature, fixed_n = TABPFN[name]
         return _tabpfn(version, temperature, fixed_n or n_estimators, device)

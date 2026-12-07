@@ -7,10 +7,16 @@ from tabulatrack.features import GEOM, EdgeData
 
 
 def pair_rows(x_a: np.ndarray, x_b: np.ndarray) -> np.ndarray:
+    """Rows of the division head for link pairs: sum and absolute difference."""
     return np.concatenate([x_a + x_b, np.abs(x_a - x_b)], axis=1)
 
 
 def fit_head(d: EdgeData, clf: Any, neg_per_pos: int, seed: int) -> Any | None:
+    """Fit the division head on the context rows.
+
+    Positives are the two true links of a dividing cell; negatives pair a cell's one
+    true link with its closest rival. Returns ``None`` with fewer than 5 of either.
+    """
     dist = d.X[:, GEOM]
     rng = np.random.default_rng(seed)
     order = np.argsort(d.src, kind="stable")
@@ -40,6 +46,11 @@ def fit_head(d: EdgeData, clf: Any, neg_per_pos: int, seed: int) -> Any | None:
 def parent_div_proba(
     head: Any, d: EdgeData, sim: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
+    """Division probability of each cell with at least two candidate children.
+
+    Each cell is scored on its two highest-scored links. Returns the cell ids and
+    their probabilities.
+    """
     order = np.lexsort((-sim, d.src))
     s = d.src[order]
     first = np.flatnonzero(np.r_[True, s[1:] != s[:-1]])

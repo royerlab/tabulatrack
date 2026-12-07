@@ -17,6 +17,11 @@ except Exception:  # no gurobipy or no licence: hoct falls back to SCIP
 def parental_softmax(
     proba: np.ndarray, target: np.ndarray, temperature: float, eps: float = 1e-6
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Normalize link scores per target cell.
+
+    Returns the normalized score of each link, the target node ids and the
+    probability of each target having no parent.
+    """
     p = np.clip(np.asarray(proba, dtype=float), eps, 1.0 - eps)
     s = (p / (1.0 - p)) ** (1.0 / temperature)
     uniq, inv = np.unique(np.asarray(target), return_inverse=True)
@@ -33,6 +38,7 @@ def solve(
     orphan_prob: np.ndarray,
     config: Any,
 ) -> list[int]:
+    """Solve the tracking ILP; returns the ids of the selected edges."""
     import hoct.tracking as ht
 
     if "similarity" not in graph.edge_attr_keys():
