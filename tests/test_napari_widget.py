@@ -300,7 +300,7 @@ def test_annotate_shows_tracks_and_blocks_edits(
     assert len(w.queries) == 4 and w.i == 0
     assert "Question 1 of 4" in w.question.text()
     assert w.viewer.dims.current_step[0] == w.queries[0].t
-    assert w.viewer.camera.zoom <= W.ZOOM
+    assert w.viewer.scene.camera.zoom <= W.ZOOM
 
 
 def test_flip_and_flip_box(annotating: W.TabulaTrackWidget) -> None:

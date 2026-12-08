@@ -3897,6 +3897,7 @@ dev = [
     { name = "pre-commit" },
 ]
 napari = [
+    { name = "napari" },
     { name = "napari-track-edit" },
     { name = "pyqt6" },
 ]
@@ -3913,6 +3914,7 @@ test = [
     { name = "scikit-learn" },
 ]
 test-napari = [
+    { name = "napari" },
     { name = "napari-track-edit" },
     { name = "pyqt6" },
     { name = "pytest" },
@@ -3927,6 +3929,8 @@ requires-dist = [
     { name = "causilo", marker = "extra == 'tabfm'", specifier = "==1.0.3" },
     { name = "hoct", specifier = "==0.4.0" },
     { name = "ilpy", specifier = ">=0.7" },
+    { name = "napari", marker = "extra == 'napari'", specifier = ">=0.9" },
+    { name = "napari", marker = "extra == 'test-napari'", specifier = ">=0.9" },
     { name = "napari-track-edit", marker = "extra == 'napari'", specifier = "==1.1.0" },
     { name = "napari-track-edit", marker = "extra == 'test-napari'", specifier = "==1.1.0" },
     { name = "pooch", specifier = ">=1.8" },

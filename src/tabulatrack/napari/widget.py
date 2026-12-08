@@ -604,7 +604,7 @@ class TabulaTrackWidget(QWidget):
         graph = display_graph(self.session.pred)
         tracks = Tracks(graph, time_attr="t", ndim=len(self._shape))
         self.tracks_viewer.update_tracks(tracks, NAME)
-        self.viewer.text_overlay.visible = False
+        self.viewer.canvas.overlays.text.visible = False
         if self.ask_layer is None or self.ask_layer not in self.viewer.layers:
             self.ask_layer = self.viewer.add_labels(
                 np.zeros(self._shape, dtype=np.uint8), name="question", opacity=1.0
@@ -730,10 +730,10 @@ class TabulaTrackWidget(QWidget):
     def _look(self) -> None:
         """Centre on both cells of the question, zoomed so that both fit."""
         lo, hi = self._box
-        self.viewer.camera.center = tuple((lo + hi) / 2)
+        self.viewer.scene.camera.center = tuple((lo + hi) / 2)
         size = (hi - lo) * 1.5 + 40
         fit = 0.9 * np.min(np.asarray(self.viewer.canvas.size) / size)
-        self.viewer.camera.zoom = float(min(ZOOM, fit))
+        self.viewer.scene.camera.zoom = float(min(ZOOM, fit))
 
     def flip(self) -> None:
         """Show the other frame of the current question."""
@@ -875,7 +875,7 @@ class TabulaTrackWidget(QWidget):
         if tracks is None:
             show_warning("No tracks yet.")
             return None
-        return tracker_graph(tracks.graph, self._two_d)
+        return tracker_graph(tracks.graph_solution, self._two_d)
 
     def export_geff(self) -> None:
         """Write the current tracks (with manual edits) as GEFF."""
@@ -913,7 +913,7 @@ class TabulaTrackWidget(QWidget):
         if not path:
             return
         out, skipped = save_as_context(
-            self.session.inputs.candidate_path, tracks.graph, path
+            self.session.inputs.candidate_path, tracks.graph_solution, path
         )
         msg = f"Saved {out}"
         if skipped:
