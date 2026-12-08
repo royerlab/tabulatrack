@@ -90,11 +90,6 @@ def test_solve_from_proba_is_deterministic(cand_geff: Path, ctx_geff: Path):
     assert edges[0] == edges[1]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason="tracksdata 0.1.0rc8 ILPSolver has no solver_preference argument",
-)
 def test_solver_preference_scip(cand_geff: Path, ctx_geff: Path) -> None:
     cfg = replace(CFG, solver_preference="scip")
     track(cand_geff, ctx_geff, config=cfg)
