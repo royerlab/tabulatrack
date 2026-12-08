@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/royerlab/tabulatrack/main/docs/logo.png" alt="TabulaTrack logo" width="480">
+  <img src="docs/logo.png" alt="TabulaTrack logo" width="480">
 </p>
 
 # TabulaTrack
@@ -18,7 +18,7 @@ picks a valid lineage.
 > Paper: *TabulaTrack: Putting Few-Shot Cell Tracking on the Table*,
 > T. A. P. M. Huijben, J. Bragantini, L. A. Royer. arXiv: `TODO (link after arXiv)`.
 
-![TabulaTrack overview](https://raw.githubusercontent.com/royerlab/tabulatrack/main/docs/overview.png)
+![TabulaTrack overview](docs/overview.png)
 
 **a**, From microscopy images and their segmentation, TabulaTrack builds a graph of
 candidate links, predicts a probability per link and solves for the tracks. **b**, Each
