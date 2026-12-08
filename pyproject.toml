@@ -30,6 +30,9 @@ napari = ["napari-track-edit==1.1.0", "pyqt6"]
 test = ["pytest", "pytest-cov", "scikit-learn"]
 dev = ["pre-commit"]
 
+[project.scripts]
+tabulatrack = "tabulatrack.cli:main"
+
 [project.entry-points."napari.manifest"]
 tabulatrack = "tabulatrack.napari:napari.yaml"
 

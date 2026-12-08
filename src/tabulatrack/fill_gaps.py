@@ -21,9 +21,17 @@ ET = td.DEFAULT_ATTR_KEYS.EDGE_TARGET
 class InverseGradient:
     """Per-frame edge map 1 / (1 + gradient) of the smoothed raw images."""
 
-    def __init__(self, geff_path: str | Path, graph: td.graph.BaseGraph, sigma: float):
-        meta = geff.GeffMetadata.read(Path(geff_path))
-        images = load_array(meta.extra["tracksdata"]["path"])
+    def __init__(
+        self,
+        geff_path: str | Path,
+        graph: td.graph.BaseGraph,
+        sigma: float,
+        images: Any = None,
+    ):
+        if images is None:  # the path stored in the candidate GEFF
+            images = geff.GeffMetadata.read(Path(geff_path)).extra["tracksdata"]["path"]
+        if isinstance(images, str | Path):
+            images = load_array(images)
         if "z" in graph.node_attr_keys() and images.ndim == 3:
             images = images[:, None]
         self._array, self._sigma = images, sigma

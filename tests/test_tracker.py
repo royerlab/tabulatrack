@@ -93,3 +93,18 @@ def test_solve_from_proba_is_deterministic(cand_geff: Path, ctx_geff: Path):
 def test_solver_preference_scip(cand_geff: Path, ctx_geff: Path) -> None:
     cfg = replace(CFG, solver_preference="scip")
     track(cand_geff, ctx_geff, config=cfg)
+
+
+def test_images_override(movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path):
+    import shutil
+
+    import tifffile
+
+    edges = lambda g: set(g.edge_attrs(attr_keys=[ES, ET]).iter_rows())  # noqa: E731
+    ref = edges(track(cand_geff, ctx_geff, CFG))
+    moved = shutil.copytree(movie_b / "01", tmp_path / "moved")
+    assert edges(track(cand_geff, ctx_geff, CFG, images=moved)) == ref
+    frames = np.stack([tifffile.imread(f) for f in sorted(moved.glob("*.tif"))])
+    assert edges(track(cand_geff, ctx_geff, CFG, images=frames)) == ref
+    with pytest.raises(Exception):  # noqa: B017
+        track(cand_geff, ctx_geff, CFG, images=tmp_path / "missing")

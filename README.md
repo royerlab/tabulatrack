@@ -127,12 +127,28 @@ paper (7 true links and 1 division per sequence, with the false links they imply
 ignores pixel size and anisotropy across datasets: a starting point, which your own
 annotations then take over (pool them: `track(candidate=movie, context=[load_bank("ctc"), my_ctx])`).
 
+## Command line
+
+The same steps from the shell:
+
+```bash
+tabulatrack graph labels.tif images.tif -o movie.geff             # movie to track
+tabulatrack graph --ctc Fluo-N2DL-HeLa/01 -o ctx.geff             # context: a CTC sequence
+tabulatrack graph ctx_labels.tif ctx_images.tif --tracks my_tracks.geff -o ctx.geff
+tabulatrack track movie.geff --context ctx.geff -o tracks.geff    # or --ctc-out -o 01_RES
+tabulatrack track movie.geff --bank -o tracks.geff                # no labels
+```
+
+`tabulatrack track --help` lists the options (`--config`, `--device`, `--images`).
+
 ## Configurations
 
 `TrackerConfig.ctc()` (default) is the configuration used on all 16 CTC datasets,
 `TrackerConfig.bacteria()` the one used on the bacteria benchmark (scorer: Causilo,
 `pip install "tabulatrack[tabfm]"`).
 TabPFN runs on the GPU by default; use `TrackerConfig(device="cpu")` without one.
+If the raw images have moved since the graph was built, pass them to
+`track(..., images=path_or_array)`.
 The paper's results were made with tabpfn 9.2; tabpfn 10.3 (installed) gives the same
 tracks on 31 of the 32 CTC pairs and the same mean scores.
 

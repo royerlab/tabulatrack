@@ -47,7 +47,12 @@ def candidate_graph(
             raise FileExistsError(f"{out} exists; pass overwrite=True")
         shutil.rmtree(out)
     image_array = hoct.load_array(images)
-    if gt_graph is not None and np.ndim(image_array) == 3:
+    # 2D movie: tracks to 3D, unless already (e.g. the output of ``track``)
+    if (
+        gt_graph is not None
+        and np.ndim(image_array) == 3
+        and "z" not in gt_graph.node_attr_keys()
+    ):
         convert_to_3d(gt_graph)
     graph = create_graph(
         _array(labels),
