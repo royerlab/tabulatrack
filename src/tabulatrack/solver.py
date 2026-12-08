@@ -1,3 +1,4 @@
+from functools import cache
 from typing import Any
 
 import numpy as np
@@ -6,12 +7,17 @@ import tracksdata as td
 
 from tabulatrack.features import EID, ES, ET
 
-try:  # tracksdata leaves Gurobi's log on; silence it when Gurobi is installed
-    import gurobipy
 
-    gurobipy.setParam("OutputFlag", 0)
-except Exception:  # no gurobipy or no licence: hoct falls back to SCIP
-    pass
+@cache
+def _quiet_gurobi() -> None:
+    # tracksdata leaves Gurobi's log on; silence it at the first solve, not on import
+    # (starting Gurobi's default environment prints the licence banner)
+    try:
+        import gurobipy
+
+        gurobipy.setParam("OutputFlag", 0)
+    except Exception:  # no gurobipy or no licence: hoct falls back to SCIP
+        pass
 
 
 def parental_softmax(
@@ -41,6 +47,7 @@ def solve(
     """Solve the tracking ILP; returns the ids of the selected edges."""
     import hoct.tracking as ht
 
+    _quiet_gurobi()
     if "similarity" not in graph.edge_attr_keys():
         graph.add_edge_attr_key("similarity", pl.Float32, -1.0)
     graph.update_edge_attrs(
