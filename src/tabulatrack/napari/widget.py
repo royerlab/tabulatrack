@@ -153,6 +153,8 @@ class TabulaTrackWidget(QWidget):
         self.queries: list[Query] = []
         self.i = 0
         self.busy = False
+        self._swept: tuple[QPushButton, str] | None = None
+        self._sweep_id = 0
         self.flip_side = 0
         self.flip_timer = QTimer(self)
         self.flip_timer.timeout.connect(self.flip)
@@ -190,6 +192,17 @@ class TabulaTrackWidget(QWidget):
         lay.addWidget(self._export_box())
         lay.addStretch()
         self.set_phase(0)
+        for form in self.findChildren(QFormLayout):
+            for r in range(form.rowCount()):
+                label = form.itemAt(r, QFormLayout.LabelRole)
+                field = form.itemAt(r, QFormLayout.FieldRole)
+                if label is None or field is None:
+                    continue
+                w = field.widget()
+                edit = w.findChild(QLineEdit) if w is not None else None
+                tip = (edit or w).toolTip() if w is not None else ""
+                if label.widget() is not None:
+                    label.widget().setToolTip(tip)
 
         for key, fn in (
             ("a", lambda _v: self.decide(True)),
@@ -232,6 +245,23 @@ class TabulaTrackWidget(QWidget):
         self.image_combo.currentTextChanged.connect(self._on_image_layer)
         self.from_layers.setChecked(True)
         self._on_data_mode()
+        self.from_layers.setToolTip(
+            "Track the movie open in napari: its image and its segmentation."
+        )
+        self.from_geff.setToolTip("Track a candidate graph built before.")
+        self.image_combo.setToolTip("Image layer of the movie to track.")
+        self.labels_combo.setToolTip(
+            "Labels layer with the segmentation: one label per cell per frame."
+        )
+        self.images_edit.setToolTip(
+            "Where the images are on disk. The candidate graph stores this path\n"
+            "and gap filling reads the images back from it, so a layer alone\n"
+            "is not enough. Filled in from the image layer when napari knows it."
+        )
+        self.cand_edit.setToolTip("A candidate GEFF written by candidate_graph.")
+        self.work_edit.setToolTip(
+            "TabulaTrack writes its files here (candidate graph, context)."
+        )
         self.viewer.layers.events.inserted.connect(self._refresh_layers)
         self.viewer.layers.events.removed.connect(self._refresh_layers)
         self._refresh_layers()
@@ -281,6 +311,34 @@ class TabulaTrackWidget(QWidget):
         self.device = QComboBox()
         self.device.addItems(["cuda", "cpu"])
         self.device.setCurrentText(_device())
+        box.setToolTip(
+            "Context: links whose answer is known (true or false). TabulaTrack\n"
+            "learns from them, without training, to score the links of this movie."
+        )
+        self.ctx_movie.setToolTip(
+            "Learn from the ground-truth links of another movie of the same\n"
+            "kind (same microscope and cells). No questions needed."
+        )
+        self.movie_edit.setToolTip(
+            "A context GEFF (exported 'as context') or a CTC sequence folder."
+        )
+        self.ctx_bank.setToolTip(
+            "Learn from a fixed sample of links from the CTC training movies."
+        )
+        self.ctx_answers.setToolTip(
+            "Learn from your own answers: TabulaTrack asks about the links it\n"
+            "is least sure of and retracks after each batch."
+        )
+        self.from_bank.setToolTip(
+            "Use the CTC bank as context next to your answers. Unticked, the\n"
+            "tracker starts from zero and learns from your answers only."
+        )
+        self.preset.setToolTip(
+            "Tracker settings. CTC: TabPFN-3.5 scorer and the ILP costs tuned on\n"
+            "the Cell Tracking Challenge. bacteria: Causilo scorer, higher\n"
+            "appearance cost, no gap bridging (tuned on bacteria colonies)."
+        )
+        self.device.setToolTip("Where the scorer runs; cuda needs a GPU.")
         form.addRow("Preset", self.preset)
         form.addRow("Device", self.device)
         lay.addLayout(form)
@@ -298,9 +356,9 @@ class TabulaTrackWidget(QWidget):
         lay.addWidget(self.question)
         lay.addWidget(self.detail)
         row = QHBoxLayout()
-        self.yes_btn = QPushButton("A  yes")
-        self.no_btn = QPushButton("X  no")
-        self.skip_btn = QPushButton("U  unsure")
+        self.yes_btn = QPushButton("Yes (A)")
+        self.no_btn = QPushButton("No (X)")
+        self.skip_btn = QPushButton("Unsure (U)")
         for b, color in (
             (self.yes_btn, "#166534"),
             (self.no_btn, "#991b1b"),
@@ -315,8 +373,11 @@ class TabulaTrackWidget(QWidget):
         self.yes_btn.clicked.connect(lambda: self.decide(True))
         self.no_btn.clicked.connect(lambda: self.decide(False))
         self.skip_btn.clicked.connect(self.skip)
+        self.yes_btn.setToolTip("Yes, the first cell is the parent of the second (A).")
+        self.no_btn.setToolTip("No, they are not parent and child (X).")
+        self.skip_btn.setToolTip("Not sure: skip this question (U).")
         lay.addLayout(row)
-        self.flip_box = QCheckBox("flip between the two frames (T)")
+        self.flip_box = QCheckBox("Flip between the two frames (T)")
         self.flip_box.setChecked(True)
         self.flip_box.toggled.connect(self._on_flip_toggled)
         lay.addWidget(self.flip_box)
@@ -325,9 +386,13 @@ class TabulaTrackWidget(QWidget):
         self.batch = QSpinBox()
         self.batch.setRange(1, 100)
         self.batch.setValue(10)
+        self.batch.setToolTip("Questions per batch; TabulaTrack retracks after each.")
         row.addWidget(self.batch)
         self.retrack_btn = QPushButton("Retrack now")
         self.retrack_btn.clicked.connect(self.retrack)
+        self.retrack_btn.setToolTip(
+            "Retrack now with the answers so far, without finishing the batch."
+        )
         row.addWidget(self.retrack_btn)
         lay.addLayout(row)
         self.counts = QLabel()
@@ -336,6 +401,9 @@ class TabulaTrackWidget(QWidget):
         self.finish_btn = QPushButton("Finish → manual editing")
         self.finish_btn.setMinimumHeight(32)
         self.finish_btn.clicked.connect(self.finish)
+        self.finish_btn.setToolTip(
+            "Stop asking and edit the tracks by hand. No more retracks after this."
+        )
         lay.addWidget(self.finish_btn)
         self.annotate_box = box
         return box
@@ -343,12 +411,18 @@ class TabulaTrackWidget(QWidget):
     def _export_box(self) -> QGroupBox:
         box = QGroupBox("Export")
         lay = QHBoxLayout(box)
-        for text, fn in (
-            ("GEFF…", self.export_geff),
-            ("CTC folder…", self.export_ctc),
-            ("As context…", self.export_context),
+        for text, fn, tip in (
+            ("GEFF…", self.export_geff, "The tracks as a GEFF graph."),
+            ("CTC folder…", self.export_ctc, "The tracks in CTC format (RES)."),
+            (
+                "As context…",
+                self.export_context,
+                "The candidate graph with these tracks as labels, to use as\n"
+                "context for another movie.",
+            ),
         ):
             b = QPushButton(text)
+            b.setToolTip(tip)
             b.clicked.connect(fn)
             lay.addWidget(b)
         self.export_box = box
@@ -444,6 +518,7 @@ class TabulaTrackWidget(QWidget):
         if job is None:
             return
         self.track_btn.setEnabled(False)
+        self._start_sweep(self.track_btn, "Tracking…")
         worker = thread_worker(self._setup, progress={"desc": "TabulaTrack"})(job)
         worker.yielded.connect(self.status.setText)
         worker.returned.connect(self._on_setup_done)
@@ -493,12 +568,14 @@ class TabulaTrackWidget(QWidget):
 
     def _on_error(self, err: Exception) -> None:
         self.busy = False
+        self._stop_sweep()
         self.track_btn.setEnabled(True)
         self._set_buttons(True)
         self.status.setText(f"Error: {err}")
         show_warning(f"TabulaTrack: {err}")
 
     def _on_setup_done(self, session: Session) -> None:
+        self._stop_sweep()
         self.session = session
         self._load_masks()
         self.set_phase(1)
@@ -620,13 +697,14 @@ class TabulaTrackWidget(QWidget):
         q = self.queries[self.i]
         self.clear_query()
         assert self.ask_layer is not None
-        centre = []
+        lo, hi = [], []
         for node, t in ((q.src, q.t), (q.tgt, q.t + 1)):
             sl, mask = self._mask_region(node)
             view = self.ask_layer.data[(t, *sl)]
             view[mask] = 1
             self._painted.append((t, sl))
-            centre.append([(s.start + s.stop) / 2 for s in sl])
+            lo.append([s.start for s in sl[-2:]])
+            hi.append([s.stop for s in sl[-2:]])
         self.ask_layer.refresh()
         self.tracks_viewer.selected_nodes.add_list(
             [q.src + DISPLAY_OFFSET, q.tgt + DISPLAY_OFFSET]
@@ -641,12 +719,21 @@ class TabulaTrackWidget(QWidget):
             f"frame {q.t + 1}</span>?"
         )
         self.detail.setText(f"link probability {q.p:.2f}")
-        self.viewer.camera.center = tuple(np.mean(centre, axis=0))
-        self.viewer.camera.zoom = ZOOM
+        self._box = (np.min(lo, axis=0), np.max(hi, axis=0))
+        self._look()
+        QTimer.singleShot(0, self._look)  # after napari-track-edit's own centering
         self.flip_side = 0
         self.viewer.dims.set_point(0, q.t)
         if self.flip_box.isChecked():
             self.flip_timer.start(FLIP_MS)
+
+    def _look(self) -> None:
+        """Centre on both cells of the question, zoomed so that both fit."""
+        lo, hi = self._box
+        self.viewer.camera.center = tuple((lo + hi) / 2)
+        size = (hi - lo) * 1.5 + 40
+        fit = 0.9 * np.min(np.asarray(self.viewer.canvas.size) / size)
+        self.viewer.camera.zoom = float(min(ZOOM, fit))
 
     def flip(self) -> None:
         """Show the other frame of the current question."""
@@ -698,12 +785,15 @@ class TabulaTrackWidget(QWidget):
         if self.busy or self.session is None:
             return
         if not self.session.can_score():
-            show_info("Answer at least one 'yes' and one 'no' first.")
+            show_info(
+                "Retracking needs a 'yes' and a 'no'; the next question is a clear one."
+            )
             self._next_batch()
             return
         self.busy = True
         self.clear_query()
         self._set_buttons(False)
+        self._start_sweep(self.retrack_btn, "Retracking…")
         self.question.setText("Retracking: scoring every link and solving…")
         self.detail.setText("")
         worker = thread_worker(lambda: self._quiet(self.session.retrack))()
@@ -711,8 +801,36 @@ class TabulaTrackWidget(QWidget):
         worker.errored.connect(self._on_error)
         worker.start()
 
+    def _start_sweep(self, b: QPushButton, text: str) -> None:
+        """Run a blue band across ``b`` (disabled) until ``_stop_sweep``."""
+        self._stop_sweep()
+        self._swept = (b, b.text())
+        self._sweep_id += 1
+        b.setText(text)
+        self._sweep_step(self._sweep_id, 0.0)
+
+    def _stop_sweep(self) -> None:
+        if self._swept is not None:
+            b, text = self._swept
+            b.setText(text)
+            b.setStyleSheet("")
+            self._swept = None
+
+    def _sweep_step(self, sweep_id: int, pos: float) -> None:
+        if self._swept is None or sweep_id != self._sweep_id:
+            return
+        a, c = max(pos - 0.15, 0.0), min(pos + 0.15, 1.0)
+        self._swept[0].setStyleSheet(
+            "QPushButton:disabled {color: white; background: qlineargradient("
+            "x1:0, y1:0, x2:1, y2:0, stop:0 #3a3f47, "
+            f"stop:{a:.3f} #3a3f47, stop:{pos:.3f} #2563eb, "
+            f"stop:{c:.3f} #3a3f47, stop:1 #3a3f47);}}"
+        )
+        QTimer.singleShot(40, lambda: self._sweep_step(sweep_id, (pos + 0.04) % 1.0))
+
     def _on_retracked(self, _pred: Any) -> None:
         self.busy = False
+        self._stop_sweep()
         self._set_buttons(True)
         self._show_tracks()
         self._next_batch()

@@ -15,7 +15,7 @@
 #
 # Export (GEFF, CTC folder, or as context for the next movie) is at the bottom of the
 # TabulaTrack tab. Needs the napari extra:
-# `pip install "tabulatrack[napari] @ git+https://github.com/royerlab/tabulatrack"`.
+# `pip install "tabulatrack[napari]"`.
 # The widget is also in napari's Plugins menu (TabulaTrack).
 
 # %%
@@ -34,9 +34,9 @@ ds = fetch_ctc("PhC-C2DH-U373")  # downloads ~43 MB into data/ once
 
 # %%
 viewer = napari.Viewer()
-viewer.add_image(imread(str(ds / "02" / "t*.tif")), name="U373 02")
-viewer.add_labels(imread(str(ds / "02_ERR_SEG" / "*.tif")), name="U373 02 labels")
+viewer.add_image(imread(str(ds / "01" / "t*.tif")), name="U373 01")
+viewer.add_labels(imread(str(ds / "01_ERR_SEG" / "*.tif")), name="U373 01 labels")
 widget = open_widget(viewer)
-widget.images_edit.setText(str(ds / "02"))  # read again for gap filling
-widget.work_edit.setText("out/u373_02_widget")
+widget.images_edit.setText(str(ds / "01"))  # read again for gap filling
+widget.work_edit.setText("out/u373_01_widget")
 napari.run()

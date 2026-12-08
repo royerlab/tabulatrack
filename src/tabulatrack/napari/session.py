@@ -186,6 +186,13 @@ class Session:
         has = ~np.isnan(m)
         unc = np.abs(p[pool] - 0.5)
         picks = pool[np.lexsort((unc, np.where(has, m, 0.0), ~has))][: k or self.batch]
+        y = self.context().y
+        if picks.size and not (y == 1).any():  # lead with the clearest link: a yes
+            first = pool[np.argmax(np.where(has, m, -np.inf))]
+            picks = np.r_[first, picks[picks != first]][: picks.size]
+        elif picks.size and not (y == 0).any():  # lead with the least likely: a no
+            first = pool[np.argmin(p[pool])]
+            picks = np.r_[first, picks[picks != first]][: picks.size]
         t_of = self._node_t()
         return [
             Query(
