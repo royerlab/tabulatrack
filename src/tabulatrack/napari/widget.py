@@ -18,6 +18,7 @@ import numpy as np
 from funtracks.data_model import Tracks
 from napari.qt.threading import thread_worker
 from napari.utils.colormaps import DirectLabelColormap
+from napari.utils.key_bindings import coerce_keybinding
 from napari.utils.notifications import show_info, show_warning
 from napari_track_edit.application_menus.editing_selection_menu import (
     EditingSelectionWidget,
@@ -151,6 +152,7 @@ class TabulaTrackWidget(QWidget):
         self.tracks_viewer = TracksViewer.get_instance(viewer)
         self.session: Session | None = None
         self.queries: list[Query] = []
+        self.steps: list[tuple[Query, bool]] = []  # questions passed, and if answered
         self.i = 0
         self.busy = False
         self._swept: tuple[QPushButton, str] | None = None
@@ -204,13 +206,13 @@ class TabulaTrackWidget(QWidget):
                 if label.widget() is not None:
                     label.widget().setToolTip(tip)
 
-        for key, fn in (
-            ("a", lambda _v: self.decide(True)),
-            ("x", lambda _v: self.decide(False)),
-            ("u", lambda _v: self.skip()),
-            ("t", lambda _v: self.flip()),
-        ):
-            viewer.bind_key(key, fn, overwrite=True)
+        self._keys = {
+            "a": lambda _v: self.decide(True),
+            "x": lambda _v: self.decide(False),
+            "u": lambda _v: self.skip(),
+            "z": lambda _v: self.undo(),
+            "t": lambda _v: self.flip(),
+        }
 
     # layout
     def _data_box(self) -> QGroupBox:
@@ -263,6 +265,7 @@ class TabulaTrackWidget(QWidget):
             "TabulaTrack writes its files here (candidate graph, context)."
         )
         self.viewer.layers.events.inserted.connect(self._refresh_layers)
+        self.viewer.layers.events.inserted.connect(self._bind_layer_keys)
         self.viewer.layers.events.removed.connect(self._refresh_layers)
         self._refresh_layers()
         self.data_box = box
@@ -360,10 +363,12 @@ class TabulaTrackWidget(QWidget):
         self.yes_btn = QPushButton("Yes (A)")
         self.no_btn = QPushButton("No (X)")
         self.skip_btn = QPushButton("Unsure (U)")
+        self.back_btn = QPushButton("Back (Z)")
         for b, color in (
             (self.yes_btn, "#166534"),
             (self.no_btn, "#991b1b"),
             (self.skip_btn, None),
+            (self.back_btn, None),
         ):
             if color:
                 b.setStyleSheet(
@@ -374,9 +379,14 @@ class TabulaTrackWidget(QWidget):
         self.yes_btn.clicked.connect(lambda: self.decide(True))
         self.no_btn.clicked.connect(lambda: self.decide(False))
         self.skip_btn.clicked.connect(self.skip)
+        self.back_btn.clicked.connect(self.undo)
         self.yes_btn.setToolTip("Yes, the first cell is the parent of the second (A).")
         self.no_btn.setToolTip("No, they are not parent and child (X).")
         self.skip_btn.setToolTip("Not sure: skip this question (U).")
+        self.back_btn.setToolTip(
+            "Back to the previous question and take its answer back (Z), also\n"
+            "across retracks. The tracks change at the next retrack."
+        )
         lay.addLayout(row)
         self.flip_box = QCheckBox("Flip between the two frames (T)")
         self.flip_box.setChecked(True)
@@ -642,6 +652,16 @@ class TabulaTrackWidget(QWidget):
         seg = getattr(layers, "seg_layer", None)
         if seg is not None:
             seg.editable = not on
+        self._bind_layer_keys()
+
+    def _bind_layer_keys(self, *_: Any) -> None:
+        """Answer keys during Annotate, also on every layer (layer keys win, e.g. x)."""
+        for target in (self.viewer, *self.viewer.layers):
+            for key, fn in self._keys.items():
+                if self.phase == 1:
+                    target.bind_key(key, fn, overwrite=True)
+                elif target.keymap.get(coerce_keybinding(key)) is fn:
+                    target.bind_key(key, None, overwrite=True)  # keep nTE's own z
 
     @staticmethod
     def _edit_blocked(*_: Any, **__: Any) -> None:
@@ -753,15 +773,32 @@ class TabulaTrackWidget(QWidget):
             return
         assert self.session is not None
         self.session.answer(self.queries[self.i].row, value)
-        self._advance()
+        self._advance(True)
 
     def skip(self) -> None:
         """Leave the current question unanswered."""
         if self.busy or not self.queries or self.phase != 1:
             return
-        self._advance()
+        self._advance(False)
 
-    def _advance(self) -> None:
+    def undo(self) -> None:
+        """Go back one question and take its answer back, if it had one."""
+        if self.busy or self.phase != 1 or not self.steps:
+            return
+        assert self.session is not None
+        q, answered = self.steps.pop()
+        if answered:
+            self.session.undo()
+        if self.i > 0 and self.queries[self.i - 1] is q:
+            self.i -= 1
+        else:  # asked before the last retrack: ask it again first
+            rest = [x for x in self.queries[self.i :] if x.row != q.row]
+            self.queries = [*self.queries[: self.i], q, *rest]
+        self._update_counts()
+        self.show_query()
+
+    def _advance(self, answered: bool) -> None:
+        self.steps.append((self.queries[self.i], answered))
         self.i += 1
         self._update_counts()
         if self.i < len(self.queries):
@@ -774,6 +811,7 @@ class TabulaTrackWidget(QWidget):
             self.yes_btn,
             self.no_btn,
             self.skip_btn,
+            self.back_btn,
             self.retrack_btn,
             self.finish_btn,
         ):
@@ -850,8 +888,6 @@ class TabulaTrackWidget(QWidget):
         if self.ask_layer is not None and self.ask_layer in self.viewer.layers:
             self.viewer.layers.remove(self.ask_layer)
         self.ask_layer = None
-        for key in ("a", "x", "u", "t"):
-            self.viewer.bind_key(key, None, overwrite=True)
         self.set_phase(2)
         self._block_edits(False)
         manager = self.tracks_viewer.menu_manager

@@ -95,6 +95,7 @@ class Session:
         d = self.d = self.inputs.d_infer
         self.known = np.full(d.y.size, -1)
         self.n_yes = self.n_no = 0
+        self.history: list[tuple[int, np.ndarray, np.ndarray]] = []
         self.rows_by_tgt: dict[int, np.ndarray] = {}
         order = np.argsort(d.tgt, kind="stable")
         bounds = np.flatnonzero(np.r_[True, np.diff(d.tgt[order]) != 0, True])
@@ -117,15 +118,26 @@ class Session:
 
     def answer(self, row: int, value: bool) -> None:
         """Record one answer; a true parent also rules out the other candidates."""
+        rows = self.rows_by_tgt[int(self.d.tgt[row])] if value else np.array([row])
+        self.history.append((row, rows, self.known[rows].copy()))
         if value:
             self.n_yes += 1
+            self.known[rows] = 0
         else:
             self.n_no += 1
         self.known[row] = int(value)
-        if value:
-            for r in self.rows_by_tgt[int(self.d.tgt[row])]:
-                if r != row:
-                    self.known[r] = 0
+
+    def undo(self) -> int | None:
+        """Take back the last answer (and the false links it implied); its row."""
+        if not self.history:
+            return None
+        row, rows, prev = self.history.pop()
+        if self.known[row] == 1:
+            self.n_yes -= 1
+        else:
+            self.n_no -= 1
+        self.known[rows] = prev
+        return row
 
     def can_score(self) -> bool:
         """Whether the context holds both true and false links."""

@@ -92,6 +92,21 @@ def test_no_counts_once(session: Session) -> None:
     assert not s.can_score()
 
 
+def test_undo_takes_back_the_answer_and_its_implied_nos(session: Session) -> None:
+    s = session
+    tgt = _target_with_parents(s, 2)
+    rows = s.rows_by_tgt[tgt]
+    s.answer(int(rows[1]), False)
+    s.answer(int(rows[0]), True)  # implies no for rows[1:], rows[1] already no
+    assert s.undo() == rows[0]
+    assert s.known[rows[0]] == -1 and s.known[rows[1]] == 0
+    assert (s.known[rows[2:]] == -1).all()
+    assert (s.n_yes, s.n_no, s.n_implied) == (0, 1, 0)
+    assert s.undo() == rows[1]
+    assert (s.known == -1).all() and s.n_no == 0
+    assert s.undo() is None
+
+
 def test_answers_mark_divisions(session: Session) -> None:
     s = session
     src = int(np.bincount(s.d.src[s.d.y == 1]).argmax())  # the dividing cell

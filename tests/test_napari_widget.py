@@ -18,6 +18,7 @@ pytest.importorskip("pytestqt")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from napari.layers._source import Source
+from napari.utils.key_bindings import coerce_keybinding
 from napari_track_edit.data_views.views_coordinator.tracks_viewer import (
     TracksViewer,
 )
@@ -356,6 +357,40 @@ def test_answers_advance_and_batch_retracks(
     assert w.i == 0 and w.queries
 
 
+def test_back_goes_to_the_previous_question(annotating: W.TabulaTrackWidget) -> None:
+    w = annotating
+    s = w.session
+    assert s is not None
+    w.undo()  # nothing to go back to
+    first = w.queries[0]
+    w.decide(True)
+    w.skip()
+    w.back_btn.click()  # back over the skip: no answer to take back
+    assert w.i == 1 and s.n_yes == 1
+    w.undo()
+    assert w.i == 0 and w.queries[0] is first
+    assert s.n_yes == 0 and (s.known == -1).all()
+    assert "Question 1" in w.question.text()
+
+
+def test_back_reaches_before_the_last_retrack(
+    annotating: W.TabulaTrackWidget, qtbot: Any
+) -> None:
+    w = annotating
+    s = w.session
+    assert s is not None
+    while not s.can_score():
+        w.decide(_truth(w))
+    last = w.steps[-1][0]
+    w.retrack()
+    qtbot.waitUntil(lambda: not w.busy, timeout=WAIT)
+    n = len(s.history)
+    w.undo()
+    assert len(s.history) == n - 1 and s.known[last.row] == -1
+    assert w.i == 0 and w.queries[0] is last
+    assert [q.row for q in w.queries].count(last.row) == 1
+
+
 def test_retrack_needs_both_answers(
     annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -413,6 +448,31 @@ def test_mask_region_3d(annotating: W.TabulaTrackWidget) -> None:
 
 
 # Finish and Edit
+def test_answer_keys_beat_layer_keys(
+    annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = annotating
+    calls: list[Any] = []
+    monkeypatch.setattr(w, "decide", calls.append)
+    monkeypatch.setattr(w, "skip", lambda: calls.append("u"))
+    monkeypatch.setattr(w, "undo", lambda: calls.append("z"))
+    w.viewer.add_image(np.zeros((2, 8, 8)), name="late")  # added during Annotate
+    keys = w.viewer.window._qt_viewer._key_map_handler
+    for layer in w.viewer.layers:  # Labels and Image both bind x themselves
+        w.viewer.layers.selection.active = layer
+        calls.clear()
+        for k in "axuz":
+            keys.press_key(k)
+            keys.release_key(k)
+        assert calls == [True, False, "u", "z"], layer.name
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.finish()
+    x = coerce_keybinding("x")
+    assert all(x not in ly.keymap for ly in w.viewer.layers)  # napari's x is back
+    seg = w.tracks_viewer.tracking_layers.seg_layer
+    assert seg.keymap[coerce_keybinding("z")] == w.tracks_viewer.undo  # nTE's undo
+
+
 def test_finish_can_be_cancelled(
     annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
 ) -> None:
