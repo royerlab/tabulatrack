@@ -45,7 +45,10 @@ The paper's results use Gurobi. Academics get a free named-user licence:
    Gurobi download centre.
 3. The licence file goes to `~/gurobi.lic` by default.
 
-To pick the solver explicitly: `TrackerConfig(solver_preference="scip")`.
+To pick the solver explicitly: `TrackerConfig(solver_preference="scip")`. With a
+token-server (floating) Gurobi licence, as on many clusters, ilpy 0.6 mistakes the licence
+for the size-limited one and falls back to SCIP; force Gurobi with
+`TrackerConfig(solver_preference="gurobirestricted")`.
 
 ## Examples
 
@@ -55,7 +58,7 @@ Notebook-style scripts (`# %%` cells) in [`examples/`](examples):
 |---|---|
 | `01_annotated_movie.py` | another annotated movie (a CTC sequence) |
 | `02_ctc_bank.py` | the CTC context bank: no labels needed |
-| `03_denovo_widget.py` | your own annotations, in napari (`TODO`) |
+| `03_denovo_widget.py` | your own annotations, in napari (`[napari]` extra) |
 | `00_data_formats.py` | how to build the inputs from each format |
 
 They download a small CTC dataset (PhC-C2DH-U373) on first run.

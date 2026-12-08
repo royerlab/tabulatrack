@@ -1,0 +1,10 @@
+name: tabulatrack
+display_name: TabulaTrack
+contributions:
+  commands:
+    - id: tabulatrack.widget
+      python_name: tabulatrack.napari.widget:TabulaTrackLauncher
+      title: TabulaTrack
+  widgets:
+    - command: tabulatrack.widget
+      display_name: TabulaTrack

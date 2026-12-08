@@ -135,6 +135,18 @@ def _pool_contexts(parts: list[EdgeData]) -> EdgeData:
     )
 
 
+def _rows(d: EdgeData, idx: np.ndarray) -> EdgeData:
+    return EdgeData(
+        X=d.X[idx],
+        info=d.info[idx],
+        y=d.y[idx],
+        src=d.src[idx],
+        tgt=d.tgt[idx],
+        eid=d.eid[idx],
+        is_div=d.is_div[idx],
+    )
+
+
 def _load_graph(path: Path) -> td.graph.BaseGraph:
     return td.graph.IndexedRXGraph.from_geff(str(path))[0]
 
@@ -157,9 +169,12 @@ def load_inputs(
     graph_dt1 = _load_graph(candidate)
     ea = graph_dt1.edge_attrs(attr_keys=[EID, "delta_t"])
     graph_dt1.bulk_remove_edges(ea.filter(pl.col("delta_t") > 1)[EID].to_list())
+    d_infer = load_edge_data(candidate, max_delta_t=1)
+    parts = [_context_data(c) for c in contexts]
     return TrackerInputs(
-        d_infer=load_edge_data(candidate, max_delta_t=1),
-        d_ctx=_pool_contexts([_context_data(c) for c in contexts]),
+        d_infer=d_infer,
+        # no context: an empty one, to be filled later (e.g. by the napari widget)
+        d_ctx=_pool_contexts(parts) if parts else _rows(d_infer, np.zeros(0, int)),
         graph_dt1=graph_dt1,
         graph_full=_load_graph(candidate),
         candidate_path=candidate,

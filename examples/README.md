@@ -11,7 +11,7 @@ python examples/01_annotated_movie.py
 |---|---|
 | [`01_annotated_movie.py`](01_annotated_movie.py) | Track a movie with another annotated movie as context. |
 | [`02_ctc_bank.py`](02_ctc_bank.py) | Track without any labels, from the CTC context bank. |
-| [`03_denovo_widget.py`](03_denovo_widget.py) | Annotate your own movie in napari, then track (coming soon). |
+| [`03_denovo_widget.py`](03_denovo_widget.py) | Annotate your own movie in napari, then edit by hand. |
 | [`00_data_formats.py`](00_data_formats.py) | Build the inputs from your data: TIFF, Zarr, arrays, your own tracks. |
 
 The examples download a small Cell Tracking Challenge dataset (PhC-C2DH-U373, 43 MB)

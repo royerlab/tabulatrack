@@ -70,12 +70,16 @@ def frame_shift(
             continue
         tree = cKDTree(frames[tt])
         sub = nxt if len(nxt) <= 200 else nxt[:: max(len(nxt) // 200, 1)]
-        best, best_v = np.zeros(2), np.inf
-        for dy in grid:
-            for dx in grid:
-                v = float(tree.query(sub - np.array([dy, dx]))[0].mean())
-                if v < best_v:
-                    best_v, best = v, np.array([dy, dx])
+        # coarse grid, all shifts at once; argmin keeps the first minimum (dy-major)
+        shifts = np.stack(np.meshgrid(grid, grid, indexing="ij"), -1).reshape(-1, 2)
+        vals = np.empty(len(shifts))
+        step = max(1, 2_000_000 // max(len(sub), 1))
+        for lo in range(0, len(shifts), step):
+            pts = sub[None] - shifts[lo : lo + step, None]
+            dist = tree.query(pts.reshape(-1, 2))[0].reshape(len(pts), len(sub))
+            vals[lo : lo + step] = dist.mean(axis=1)
+        k = int(np.argmin(vals))
+        best, best_v = shifts[k].copy(), float(vals[k])
         for dy in fine:
             for dx in fine:
                 c = best + np.array([dy, dx])
