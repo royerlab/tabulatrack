@@ -21,7 +21,8 @@ from napari.layers._source import Source
 from napari_track_edit.data_views.views_coordinator.tracks_viewer import (
     TracksViewer,
 )
-from qtpy.QtWidgets import QFileDialog, QMessageBox
+from qtpy.QtCore import QCoreApplication, QEvent
+from qtpy.QtWidgets import QApplication, QFileDialog, QMessageBox
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -108,13 +109,21 @@ def test_open_widget_docks_only_the_tabulatrack_tab(
     assert w.from_layers.isChecked() and w.ctx_answers.isChecked()
 
 
-def test_launcher_docks_the_tab_and_goes_away(
-    make_napari_viewer: Any, qtbot: Any
-) -> None:
+def _flush() -> None:
+    for _ in range(3):
+        QApplication.processEvents()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_plugin_menu_opens_closes_and_reopens(make_napari_viewer: Any) -> None:
     viewer = make_napari_viewer()
-    W.TabulaTrackLauncher(viewer)
-    assert W.NAME in TracksViewer.get_instance(viewer).menu_manager.menu_widgets
-    qtbot.wait(10)
+    for _ in range(2):  # napari wraps the viewer in a new proxy each time
+        viewer.window.add_plugin_dock_widget("tabulatrack", W.NAME)
+        _flush()
+        assert TracksViewer.get_instance(viewer).viewer is viewer
+        assert list(viewer.window.dock_widgets) == [W.NAME]  # the launcher is gone
+        viewer.window.remove_dock_widget(viewer.window.dock_widgets[W.NAME])
+        _flush()
 
 
 def test_row_labels_share_the_field_tooltip(widget: W.TabulaTrackWidget) -> None:

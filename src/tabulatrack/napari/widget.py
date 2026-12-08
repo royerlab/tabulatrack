@@ -906,8 +906,12 @@ class TabulaTrackWidget(QWidget):
 class TabulaTrackLauncher(QWidget):
     """npe2 entry: dock the TabulaTrack tab (via napari-track-edit), then go away."""
 
-    def __init__(self, viewer: napari.Viewer) -> None:
+    # napari passes the viewer by this name (string annotations are not matched),
+    # wrapped in a new proxy each time: unwrap it, or nTE's TracksViewer singleton
+    # sees a new viewer on reopen and fails to rebind its keys
+    def __init__(self, napari_viewer: napari.Viewer) -> None:
         super().__init__()
+        viewer = getattr(napari_viewer, "__wrapped__", napari_viewer)
         open_widget(viewer)
         QTimer.singleShot(0, lambda: self._remove(viewer))
 
