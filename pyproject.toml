@@ -9,6 +9,7 @@ description = "Cell Tracking with Tabular Foundation Models"
 requires-python = ">=3.11,<3.13"
 license = { text = "BSD 3-Clause License" }
 authors = [{ name = "Royer Lab" }]
+classifiers = ["Framework :: napari"]
 dependencies = [
     "tabpfn==10.3.0",
     "hoct==0.4.0",
