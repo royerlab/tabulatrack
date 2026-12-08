@@ -107,6 +107,7 @@ class TrackerInputs:
     graph_dt1: td.graph.BaseGraph
     graph_full: td.graph.BaseGraph
     candidate_path: Path
+    images: Any = None
 
 
 def _pool_contexts(parts: list[EdgeData]) -> EdgeData:
@@ -159,9 +160,15 @@ def _context_data(c: Context) -> EdgeData:
 
 
 def load_inputs(
-    candidate: str | Path, context: Context | Sequence[Context]
+    candidate: str | Path,
+    context: Context | Sequence[Context],
+    images: Any = None,
 ) -> TrackerInputs:
-    """Load the movie to track and its context."""
+    """Load the movie to track and its context.
+
+    ``images`` (a path or an array) replaces the raw-image path stored in the candidate
+    GEFF, e.g. when the images have moved.
+    """
     candidate = Path(candidate)
     contexts: list[Context] = (
         [context] if isinstance(context, str | Path | EdgeData) else list(context)
@@ -178,6 +185,7 @@ def load_inputs(
         graph_dt1=graph_dt1,
         graph_full=_load_graph(candidate),
         candidate_path=candidate,
+        images=images,
     )
 
 
@@ -299,7 +307,9 @@ def _bridge_and_fill(
     )
     graph = inputs.graph_full if bridges.size else inputs.graph_dt1
     pred = _solution_graph(graph, np.concatenate([ids, bridges]))
-    grad = InverseGradient(inputs.candidate_path, pred, cfg.fill_gaps_sigma)
+    grad = InverseGradient(
+        inputs.candidate_path, pred, cfg.fill_gaps_sigma, inputs.images
+    )
     fill_gaps(
         grad,
         pred,
@@ -335,6 +345,7 @@ def track(
     candidate: str | Path,
     context: Context | Sequence[Context],
     config: TrackerConfig | None = None,
+    images: Any = None,
 ) -> td.graph.BaseGraph:
     """Track a movie.
 
@@ -349,6 +360,9 @@ def track(
         pooled.
     config : TrackerConfig, optional
         Settings; ``TrackerConfig.ctc()`` by default.
+    images : str, Path or array, optional
+        Raw images of the movie, for gap filling. By default they are read from the
+        path stored in the candidate GEFF; pass them when the images have moved.
 
     Returns
     -------
@@ -356,5 +370,5 @@ def track(
         The tracks: the cells and the selected links.
     """
     cfg = config or TrackerConfig.ctc()
-    inputs = load_inputs(candidate, context)
+    inputs = load_inputs(candidate, context, images)
     return solve_from_proba(inputs, cfg, score_edges(inputs, cfg))
