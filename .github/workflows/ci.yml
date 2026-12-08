@@ -30,6 +30,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Qt and a software Vulkan/GL adapter for the napari widget tests (offscreen
+      # viewer; the lineage view of napari-track-edit renders with wgpu), as in
+      # napari-track-edit's CI
+      # the runner image ships broken Microsoft apt sources that can fail apt-get
+      - name: Remove broken Microsoft apt sources
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-cli.sources
+      - uses: tlambert03/setup-qt-libs@v1
+      - name: Install llvmpipe and lavapipe
+        run: |
+          sudo apt-get update -y -qq
+          sudo apt-get install -y libegl1-mesa-dev libgl1-mesa-dri libxcb-xfixes0-dev mesa-vulkan-drivers
+
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
@@ -38,14 +53,16 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --extra test
+        run: uv sync --extra test-napari
 
       # no GPU, TabPFN weights or Gurobi licence: the tests replace TabPFN by a
       # logistic regression and hoct falls back to SCIP
       - name: Run tests
+        uses: aganders3/headless-gui@v2
         env:
           PYTHONFAULTHANDLER: "1"
-        run: uv run pytest -q --cov --cov-report=xml --cov-report=term-missing
+        with:
+          run: uv run pytest -q --cov --cov-report=xml --cov-report=term-missing
 
       - name: Upload coverage
         if: matrix.python-version == '3.12'

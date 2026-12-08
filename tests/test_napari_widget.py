@@ -1,0 +1,486 @@
+"""The napari widget, headless: an offscreen viewer, no window.
+
+Needs the ``test-napari`` extra; skipped without it.
+"""
+
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+import tifffile
+
+pytest.importorskip("napari_track_edit")
+pytest.importorskip("pytestqt")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from napari.layers._source import Source
+from napari_track_edit.data_views.views_coordinator.tracks_viewer import (
+    TracksViewer,
+)
+from qtpy.QtWidgets import QFileDialog, QMessageBox
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+import tabulatrack.bank
+from tabulatrack import TrackerConfig, tracker
+from tabulatrack.napari import widget as W
+from tabulatrack.napari.session import Session
+
+WAIT = 120_000  # ms
+
+
+def _logreg(cfg: TrackerConfig) -> Any:
+    return make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+
+
+@pytest.fixture(autouse=True)
+def cpu_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace TabPFN by a logistic regression: no GPU, no weights."""
+    monkeypatch.setattr(tracker, "_classifier", _logreg)
+
+
+@pytest.fixture(autouse=True)
+def reset_tracks_viewer() -> Any:
+    """napari-track-edit keeps one TracksViewer per process: start each test clean."""
+    if hasattr(TracksViewer, "_instance"):
+        del TracksViewer._instance
+    yield
+    if hasattr(TracksViewer, "_instance"):
+        inst = TracksViewer._instance
+        if getattr(inst, "viewer", None) is not None:
+            inst.viewer.keymap.clear()
+        del TracksViewer._instance
+
+
+@pytest.fixture
+def widget(make_napari_viewer: Any) -> W.TabulaTrackWidget:
+    """The TabulaTrack tab docked in an offscreen viewer, in Setup."""
+    return W.open_widget(make_napari_viewer())
+
+
+@pytest.fixture
+def annotating(
+    widget: W.TabulaTrackWidget, ctx_geff: Path, tmp_path: Path, qtbot: Any
+) -> W.TabulaTrackWidget:
+    """Tracked from movie A's GEFF without context: first batch of questions up."""
+    w = widget
+    w.from_geff.setChecked(True)
+    w.cand_edit.setText(str(ctx_geff))
+    w.work_edit.setText(str(tmp_path / "work"))
+    w.batch.setValue(4)
+    w.start()
+    qtbot.waitUntil(lambda: w.phase == 1, timeout=WAIT)
+    return w
+
+
+def _tabs(w: W.TabulaTrackWidget) -> set[str]:
+    return set(w.tracks_viewer.menu_manager.menu_widgets)
+
+
+def _truth(w: W.TabulaTrackWidget) -> bool:
+    assert w.session is not None
+    return bool(w.session.d.y[w.queries[w.i].row] == 1)
+
+
+def _run_setup(w: W.TabulaTrackWidget, job: dict[str, Any]) -> tuple[list[str], Any]:
+    gen, steps = w._setup(job), []
+    try:
+        while True:
+            steps.append(next(gen))
+    except StopIteration as stop:
+        return steps, stop.value
+
+
+# Setup
+def test_open_widget_docks_only_the_tabulatrack_tab(
+    widget: W.TabulaTrackWidget,
+) -> None:
+    w = widget
+    assert _tabs(w) == {W.NAME}
+    assert w.phase == 0
+    assert w.data_box.isVisibleTo(w) and not w.annotate_box.isVisibleTo(w)
+    assert w.phase_bar.labels[0].text().startswith("●")
+    assert w.from_layers.isChecked() and w.ctx_answers.isChecked()
+
+
+def test_launcher_docks_the_tab_and_goes_away(
+    make_napari_viewer: Any, qtbot: Any
+) -> None:
+    viewer = make_napari_viewer()
+    W.TabulaTrackLauncher(viewer)
+    assert W.NAME in TracksViewer.get_instance(viewer).menu_manager.menu_widgets
+    qtbot.wait(10)
+
+
+def test_row_labels_share_the_field_tooltip(widget: W.TabulaTrackWidget) -> None:
+    form = widget.layers_rows.layout()
+    for r in range(form.rowCount()):
+        label = form.itemAt(r, W.QFormLayout.LabelRole).widget()
+        assert label.toolTip()
+
+
+def test_data_mode_enables_one_option(widget: W.TabulaTrackWidget) -> None:
+    w = widget
+    assert w.layers_rows.isEnabled() and not w.geff_row.isEnabled()
+    w.from_geff.setChecked(True)
+    assert not w.layers_rows.isEnabled() and w.geff_row.isEnabled()
+
+
+def test_layer_combos_follow_the_viewer(widget: W.TabulaTrackWidget) -> None:
+    w, v = widget, widget.viewer
+    v.add_image(np.zeros((2, 8, 8)), name="img")
+    v.add_labels(np.zeros((2, 8, 8), int), name="lab")
+    v.add_labels(np.zeros((2, 8, 8), int), name="lab2")
+    w.labels_combo.setCurrentText("lab2")
+    v.add_points(name="pts")
+    assert w.image_combo.currentText() == "img"
+    assert w.labels_combo.currentText() == "lab2"
+    v.layers.remove("lab2")
+    assert w.labels_combo.currentText() == "lab"
+
+
+def test_image_path_from_the_layer_source(
+    widget: W.TabulaTrackWidget, tmp_path: Path
+) -> None:
+    w = widget
+    layer = w.viewer.add_image(np.zeros((2, 8, 8)), name="other")
+    layer._source = Source(path=str(tmp_path))
+    w._on_image_layer("other")
+    assert w.images_edit.text() == str(tmp_path)
+    w.images_edit.setText("kept")
+    w._on_image_layer("missing")
+    assert w.images_edit.text() == "kept"
+
+
+def test_pickers(widget: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch) -> None:
+    w = widget
+    pick = {"path": "/some/dir"}
+    monkeypatch.setattr(
+        QFileDialog, "getExistingDirectory", lambda *a, **k: pick["path"]
+    )
+    for fn, edit in (
+        (w._pick_images, w.images_edit),
+        (w._pick_geff, w.cand_edit),
+        (w._pick_dir, w.work_edit),
+        (w._pick_context, w.movie_edit),
+    ):
+        fn(edit)
+        assert edit.text() == "/some/dir"
+    assert w.ctx_movie.isChecked()
+    pick["path"] = ""
+    w.work_edit.setText("kept")
+    w._pick_dir(w.work_edit)
+    assert w.work_edit.text() == "kept"
+
+
+def test_inputs_need_every_choice(widget: W.TabulaTrackWidget, movie_b: Path) -> None:
+    w = widget
+    assert w._inputs() is None  # no output folder
+    w.work_edit.setText("out")
+    assert w._inputs() is None  # no labels layer
+    w.viewer.add_labels(np.zeros((2, 8, 8), int), name="seg")
+    w.images_edit.setText(str(movie_b / "01"))
+    job = w._inputs()
+    assert job is not None and job["candidate"] is None
+    assert job["labels"].shape == (2, 8, 8) and job["mode"] == 2
+    assert not job["bank"]
+    w.from_bank.setChecked(True)
+    assert w._inputs()["bank"]
+    w.from_geff.setChecked(True)
+    assert w._inputs() is None  # no candidate GEFF
+    w.cand_edit.setText("cand.geff")
+    w.ctx_movie.setChecked(True)
+    assert w._inputs() is None  # no context movie
+    w.movie_edit.setText("ctx.geff")
+    job = w._inputs()
+    assert job["candidate"] == "cand.geff" and job["mode"] == 0
+    assert not job["bank"]
+    w.ctx_bank.setChecked(True)
+    assert w._inputs()["bank"]
+
+
+def test_setup_builds_candidate_and_ctc_context(
+    widget: W.TabulaTrackWidget, movie_a: Path, movie_b: Path, tmp_path: Path
+) -> None:
+    labels = np.stack(
+        [tifffile.imread(p) for p in sorted((movie_b / "01_ERR_SEG").glob("*.tif"))]
+    )
+    job = {
+        "work": tmp_path,
+        "candidate": None,
+        "labels": labels,
+        "images": movie_b / "01",
+        "mode": 0,
+        "movie": str(movie_a / "01"),
+        "bank": False,
+        "preset": "CTC",
+        "device": "cpu",
+        "batch": 3,
+    }
+    steps, session = _run_setup(widget, job)
+    assert steps[0].startswith("Building the candidate")
+    assert any("CTC sequence" in s for s in steps)
+    assert (tmp_path / "candidate.geff").exists()
+    assert (tmp_path / "context.geff").exists()
+    assert isinstance(session, Session) and session.pred is not None
+    assert session.batch == 3 and session.base is not None
+
+
+def test_setup_with_bank_and_presets(
+    widget: W.TabulaTrackWidget,
+    ctx_geff: Path,
+    cand_geff: Path,
+    bank_npz: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = tabulatrack.bank.load_bank
+    monkeypatch.setattr(tabulatrack.bank, "load_bank", lambda name: real(path=bank_npz))
+    job = {
+        "work": tmp_path,
+        "candidate": str(cand_geff),
+        "mode": 1,
+        "movie": "",
+        "bank": True,
+        "preset": "CTC",
+        "device": "cpu",
+        "batch": 5,
+    }
+    steps, session = _run_setup(widget, job)
+    assert any("bank" in s for s in steps)
+    assert not session.cfg.context_sampling  # the bank preset
+    job.update(mode=0, movie=str(ctx_geff), bank=False, preset="bacteria")
+    _, session = _run_setup(widget, job)
+    assert session.cfg.model == TrackerConfig.bacteria().model
+
+
+@pytest.mark.qt_no_exception_capture  # the worker also re-raises the error
+def test_setup_error_restores_the_track_button(
+    widget: W.TabulaTrackWidget, tmp_path: Path, qtbot: Any
+) -> None:
+    w = widget
+    w.from_geff.setChecked(True)
+    w.cand_edit.setText(str(tmp_path / "missing.geff"))
+    w.work_edit.setText(str(tmp_path))
+    w.start()
+    assert w.track_btn.text() == "Tracking…" and not w.track_btn.isEnabled()
+    qtbot.waitUntil(lambda: w.status.text().startswith("Error"), timeout=WAIT)
+    assert w.track_btn.isEnabled() and w.track_btn.text() == "Track"
+    assert w.phase == 0
+
+
+def test_start_without_inputs_does_nothing(widget: W.TabulaTrackWidget) -> None:
+    widget.start()
+    assert widget.track_btn.isEnabled() and widget.phase == 0
+
+
+def test_device_falls_back_to_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert W._device() in ("cpu", "cuda")
+    monkeypatch.setitem(sys.modules, "torch", None)
+    assert W._device() == "cpu"
+
+
+# Annotate
+def test_annotate_shows_tracks_and_blocks_edits(
+    annotating: W.TabulaTrackWidget,
+) -> None:
+    w = annotating
+    assert _tabs(w) == {W.NAME, *W.VIEW_TABS}
+    assert w.annotate_box.isVisibleTo(w) and not w.data_box.isVisibleTo(w)
+    assert w.tracks_viewer.tracks is not None
+    assert w.ask_layer is not None and w.ask_layer.data.any()
+    for name in W.EDIT_ACTIONS:
+        assert getattr(w.tracks_viewer, name) == w._edit_blocked
+    w.tracks_viewer.delete_node()  # blocked: only a message
+    assert not w.tracks_viewer.tracking_layers.seg_layer.editable
+    assert len(w.queries) == 4 and w.i == 0
+    assert "Question 1 of 4" in w.question.text()
+    assert w.viewer.dims.current_step[0] == w.queries[0].t
+    assert w.viewer.camera.zoom <= W.ZOOM
+
+
+def test_flip_and_flip_box(annotating: W.TabulaTrackWidget) -> None:
+    w = annotating
+    t = w.queries[0].t
+    w.flip()
+    assert w.viewer.dims.current_step[0] == t + 1
+    w.flip()
+    assert w.viewer.dims.current_step[0] == t
+    w.flip_box.setChecked(False)
+    assert not w.flip_timer.isActive()
+    w.flip_box.setChecked(True)
+    assert w.flip_timer.isActive()
+
+
+def test_answers_advance_and_batch_retracks(
+    annotating: W.TabulaTrackWidget, qtbot: Any
+) -> None:
+    w = annotating
+    s = w.session
+    assert s is not None
+    w.decide(_truth(w))
+    assert w.i == 1 and "Question 2" in w.question.text()
+    w.skip()
+    w.decide(not _truth(w) if s.n_yes else _truth(w))
+    assert "Answers:" in w.counts.text()
+    w.decide(_truth(w))  # the batch is done: retrack
+    if w.busy:
+        assert w.retrack_btn.text() == "Retracking…"
+        w.decide(True)  # ignored while busy
+        w.skip()
+        w.flip()
+        w.retrack()
+        qtbot.waitUntil(lambda: not w.busy, timeout=WAIT)
+    assert w.retrack_btn.text() == "Retrack now"
+    assert "Last retrack" in w.counts.text()
+    assert "Expected errors" in w.counts.text()
+    assert w.i == 0 and w.queries
+
+
+def test_retrack_needs_both_answers(
+    annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = annotating
+    msgs: list[str] = []
+    monkeypatch.setattr(W, "show_info", msgs.append)
+    w.decide(False)
+    w.retrack()
+    assert not w.busy and msgs and "a 'yes' and a 'no'" in msgs[-1]
+    assert w.i == 0
+
+
+def test_retrack_now_mid_batch(annotating: W.TabulaTrackWidget, qtbot: Any) -> None:
+    w = annotating
+    while w.session is not None and not w.session.can_score():
+        w.decide(_truth(w))
+    w.retrack()
+    qtbot.waitUntil(lambda: not w.busy, timeout=WAIT)
+    assert w.session.n_changed is not None
+
+
+def test_sweep_stops_and_ignores_stale_steps(
+    widget: W.TabulaTrackWidget, qtbot: Any
+) -> None:
+    w = widget
+    w._start_sweep(w.track_btn, "Tracking…")
+    qtbot.wait(100)
+    assert "#2563eb" in w.track_btn.styleSheet()
+    w._start_sweep(w.retrack_btn, "Retracking…")  # replaces the first
+    assert w.track_btn.text() == "Track" and w.track_btn.styleSheet() == ""
+    w._stop_sweep()
+    w._sweep_step(w._sweep_id, 0.5)  # after stop: no-op
+    assert w.retrack_btn.styleSheet() == "" and w.retrack_btn.text() == "Retrack now"
+    w._stop_sweep()
+
+
+def test_no_more_questions(annotating: W.TabulaTrackWidget) -> None:
+    w = annotating
+    assert w.session is not None
+    w.session.known[:] = 0
+    w._next_batch()
+    assert w.queries == [] and "No more questions" in w.question.text()
+    assert not w.ask_layer.data.any()
+    w.decide(True)  # nothing to answer
+    w.skip()
+
+
+def test_mask_region_3d(annotating: W.TabulaTrackWidget) -> None:
+    w = annotating
+    node = next(iter(w._masks))
+    sl2, m2 = w._mask_region(node)
+    w._two_d = False
+    sl3, m3 = w._mask_region(node)
+    assert len(sl2) == 2 and len(sl3) == 3 and m3.shape[1:] == m2.shape
+
+
+# Finish and Edit
+def test_finish_can_be_cancelled(
+    annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = annotating
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.No)
+    w.finish()
+    assert w.phase == 1 and w.queries
+
+
+def test_finish_hands_over_to_editing(
+    annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = annotating
+    w.decide(_truth(w))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    w.finish()
+    assert w.phase == 2
+    assert _tabs(w) == {W.NAME, *W.VIEW_TABS, *W.EDIT_TABS}
+    assert w.ask_layer is None and "question" not in w.viewer.layers
+    assert w.edit_banner.isVisibleTo(w) and not w.annotate_box.isVisibleTo(w)
+    for name in W.EDIT_ACTIONS:
+        assert name not in w.tracks_viewer.__dict__
+    assert w.tracks_viewer.tracking_layers.seg_layer.editable
+    assert w.status.text().startswith("Answered 1 yes")
+    w.decide(True)  # no questions in Edit
+    w.flip()
+    assert w.phase == 2
+
+
+def test_exports(
+    annotating: W.TabulaTrackWidget,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    w = annotating
+    msgs: list[str] = []
+    monkeypatch.setattr(W, "show_info", msgs.append)
+    save = {"path": str(tmp_path / "tracks.geff")}
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *a, **k: (save["path"], "")
+    )
+    monkeypatch.setattr(
+        QFileDialog, "getExistingDirectory", lambda *a, **k: str(tmp_path / "RES")
+    )
+    w.export_geff()
+    assert (tmp_path / "tracks.geff").exists()
+    w.export_ctc()
+    assert (tmp_path / "RES" / "res_track.txt").exists()
+    save["path"] = str(tmp_path / "context.geff")
+    w.export_context()
+    assert (tmp_path / "context.geff").exists()
+    assert len(msgs) == 3 and all(m.startswith("Saved") for m in msgs)
+    save["path"] = ""
+    w.export_geff()
+    w.export_context()
+    assert len(msgs) == 3  # cancelled dialogs write nothing
+
+
+def test_export_context_reports_skipped_links(
+    annotating: W.TabulaTrackWidget,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    w = annotating
+    msgs: list[str] = []
+    monkeypatch.setattr(W, "show_info", msgs.append)
+    monkeypatch.setattr(W, "save_as_context", lambda *a: (tmp_path / "c.geff", 2))
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "c"), "")
+    )
+    w.export_context()
+    assert "2 links are not candidate links" in msgs[-1]
+
+
+def test_exports_before_tracking_warn(
+    widget: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = widget
+    msgs: list[str] = []
+    monkeypatch.setattr(W, "show_warning", msgs.append)
+    w.export_geff()
+    w.export_ctc()
+    w.export_context()
+    assert msgs == ["No tracks yet."] * 3
+    assert w._summary() == ""
+    w.clear_query()  # nothing outlined yet
