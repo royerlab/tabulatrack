@@ -4,6 +4,7 @@ Images and segmentations are read with ``hoct.load_array``: a TIFF stack, a fold
 one image per frame, a Zarr/OME-Zarr store, or (with ``hoct[bioio]``) other formats.
 """
 
+import logging
 import shutil
 from pathlib import Path
 
@@ -20,6 +21,11 @@ N_NEIGHBORS = 5
 DELTA_T = 5
 
 Labels = np.typing.ArrayLike | str | Path
+
+
+def _not_empty_frame(record: logging.LogRecord) -> bool:
+    # tracksdata warns for every frame offset without nodes (delta_t > 1 at the ends)
+    return not record.getMessage().startswith("No nodes found for time point")
 
 
 def _array(x: Labels) -> np.typing.ArrayLike:
@@ -53,15 +59,20 @@ def candidate_graph(
         and "z" not in gt_graph.node_attr_keys()
     ):
         convert_to_3d(gt_graph)
-    graph = create_graph(
-        _array(labels),
-        images=image_array,
-        gt_graph=gt_graph,
-        distance_threshold=DISTANCE_THRESHOLD,
-        n_neighbors=N_NEIGHBORS,
-        delta_t=DELTA_T,
-        scale=None,
-    )
+    td_log = logging.getLogger("tracksdata.utils._logging")
+    td_log.addFilter(_not_empty_frame)
+    try:
+        graph = create_graph(
+            _array(labels),
+            images=image_array,
+            gt_graph=gt_graph,
+            distance_threshold=DISTANCE_THRESHOLD,
+            n_neighbors=N_NEIGHBORS,
+            delta_t=DELTA_T,
+            scale=None,
+        )
+    finally:
+        td_log.removeFilter(_not_empty_frame)
     graph.metadata["path"] = str(images)
     out.parent.mkdir(parents=True, exist_ok=True)
     graph.to_geff(out)

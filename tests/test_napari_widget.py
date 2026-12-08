@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 import tifffile
+import tracksdata as td
 
 pytest.importorskip("napari_track_edit")
 pytest.importorskip("pytestqt")
@@ -28,7 +29,7 @@ from sklearn.preprocessing import StandardScaler
 import tabulatrack.bank
 from tabulatrack import TrackerConfig, tracker
 from tabulatrack.napari import widget as W
-from tabulatrack.napari.session import Session
+from tabulatrack.napari.session import Session, display_graph, tracker_graph
 
 WAIT = 120_000  # ms
 
@@ -223,7 +224,7 @@ def test_setup_builds_candidate_and_ctc_context(
     }
     steps, session = _run_setup(widget, job)
     assert steps[0].startswith("Building the candidate")
-    assert any("CTC sequence" in s for s in steps)
+    assert "Building the context…" in steps
     assert (tmp_path / "candidate.geff").exists()
     assert (tmp_path / "context.geff").exists()
     assert isinstance(session, Session) and session.pred is not None
@@ -256,6 +257,12 @@ def test_setup_with_bank_and_presets(
     job.update(mode=0, movie=str(ctx_geff), bank=False, preset="bacteria")
     _, session = _run_setup(widget, job)
     assert session.cfg.model == TrackerConfig.bacteria().model
+    tracks = tracker_graph(display_graph(session.retrack()), two_d=True)
+    tracks.metadata["path"] = session.inputs.graph_full.metadata["path"]
+    tracks.to_geff(tmp_path / "tracks.geff")
+    job.update(movie=str(tmp_path / "tracks.geff"))  # rebuilt as context
+    _run_setup(widget, job)
+    assert (tmp_path / "context.geff").exists()
 
 
 @pytest.mark.qt_no_exception_capture  # the worker also re-raises the error
@@ -445,30 +452,12 @@ def test_exports(
     assert (tmp_path / "tracks.geff").exists()
     w.export_ctc()
     assert (tmp_path / "RES" / "res_track.txt").exists()
-    save["path"] = str(tmp_path / "context.geff")
-    w.export_context()
-    assert (tmp_path / "context.geff").exists()
-    assert len(msgs) == 3 and all(m.startswith("Saved") for m in msgs)
+    assert len(msgs) == 2 and all(m.startswith("Saved") for m in msgs)
+    saved, _ = td.graph.IndexedRXGraph.from_geff(save["path"])
+    assert saved.metadata["path"] == w.session.inputs.graph_full.metadata["path"]
     save["path"] = ""
     w.export_geff()
-    w.export_context()
-    assert len(msgs) == 3  # cancelled dialogs write nothing
-
-
-def test_export_context_reports_skipped_links(
-    annotating: W.TabulaTrackWidget,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    w = annotating
-    msgs: list[str] = []
-    monkeypatch.setattr(W, "show_info", msgs.append)
-    monkeypatch.setattr(W, "save_as_context", lambda *a: (tmp_path / "c.geff", 2))
-    monkeypatch.setattr(
-        QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "c"), "")
-    )
-    w.export_context()
-    assert "2 links are not candidate links" in msgs[-1]
+    assert len(msgs) == 2  # a cancelled dialog writes nothing
 
 
 def test_exports_before_tracking_warn(
@@ -479,7 +468,6 @@ def test_exports_before_tracking_warn(
     monkeypatch.setattr(W, "show_warning", msgs.append)
     w.export_geff()
     w.export_ctc()
-    w.export_context()
-    assert msgs == ["No tracks yet."] * 3
+    assert msgs == ["No tracks yet."] * 2
     assert w._summary() == ""
     w.clear_query()  # nothing outlined yet

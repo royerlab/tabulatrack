@@ -15,15 +15,15 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from tabulatrack import TrackerConfig, tracker
-from tabulatrack.features import ES, ET, NID
+from tabulatrack.features import ES, ET
 from tabulatrack.napari.session import (
     DISPLAY_OFFSET,
     SOL,
     Session,
     _distance_prior,
+    context_from_geff,
     display_graph,
     is_2d,
-    save_as_context,
     solution_of,
     tracker_graph,
 )
@@ -208,23 +208,26 @@ def test_solution_of(session: Session) -> None:
     assert solution_of(bare) is bare
 
 
-def test_save_as_context(session: Session, ctx_geff: Path, tmp_path: Path) -> None:
+def test_context_from_geff(session: Session, ctx_geff: Path, tmp_path: Path) -> None:
+    assert context_from_geff(ctx_geff, tmp_path / "unused.geff") == ctx_geff
     s = session
     _answer_truthfully(s, 20)
     pred = s.retrack()
-    g = display_graph(pred)
-    nodes = sorted(g.node_ids())
-    g.add_edge(nodes[0], nodes[1], {SOL: True})  # same frame: not a candidate
-    out, skipped = save_as_context(ctx_geff, g, tmp_path / "ctx.geff")
-    assert skipped == 1
+    tracks = tracker_graph(display_graph(pred), two_d=True)
+    tracks.metadata["path"] = s.inputs.graph_full.metadata["path"]
+    tracks.to_geff(tmp_path / "tracks.geff")
+    out = context_from_geff(tmp_path / "tracks.geff", tmp_path / "ctx.geff")
     saved, _ = td.graph.IndexedRXGraph.from_geff(str(out))
-    ea = saved.edge_attrs(attr_keys=[ES, ET, "edge_is_gt", "is_div"])
-    true = ea.filter(pl.col("edge_is_gt")).select([ES, ET]).sort([ES, ET])
-    want = pred.edge_attrs(attr_keys=[ES, ET]).select([ES, ET]).sort([ES, ET])
-    assert true.equals(want)
-    # a division counts every child the tracks give, candidate link or not
-    links = g.edge_attrs(attr_keys=[ES, ET]).select([ES, ET])
-    parents = links.group_by(ES).len().filter(pl.col("len") >= 2)[ES] - DISPLAY_OFFSET
-    n_div = want.filter(pl.col(ES).is_in(parents.to_list())).height
-    assert ea["is_div"].sum() == n_div
-    assert saved.node_attrs(attr_keys=[NID]).height == pred.num_nodes()
+    assert saved.num_nodes() == pred.num_nodes()
+    ea = saved.edge_attrs(attr_keys=["edge_is_gt", "delta_t"])
+    assert ea.filter(pl.col("delta_t") == 1)["edge_is_gt"].sum() == pred.num_edges()
+    assert (~ea["edge_is_gt"]).any()  # the false candidate links: the negatives
+
+
+def test_context_from_geff_needs_the_image_path(
+    session: Session, tmp_path: Path
+) -> None:
+    tracks = tracker_graph(display_graph(session.retrack()), two_d=True)
+    tracks.to_geff(tmp_path / "tracks.geff")
+    with pytest.raises(ValueError, match="no image path"):
+        context_from_geff(tmp_path / "tracks.geff", tmp_path / "ctx.geff")

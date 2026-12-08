@@ -13,7 +13,7 @@ import polars as pl
 import tracksdata as td
 from tracksdata.nodes import Mask
 
-from tabulatrack.features import EID, ES, ET, GEOM, EdgeData
+from tabulatrack.features import ES, ET, GEOM, EdgeData
 from tabulatrack.solver import parental_softmax
 from tabulatrack.tracker import (
     Context,
@@ -270,39 +270,28 @@ def solution_of(graph: td.graph.BaseGraph) -> td.graph.BaseGraph:
     return graph.filter(*filters).subgraph().detach()
 
 
-def save_as_context(
-    candidate: str | Path, tracks: td.graph.BaseGraph, out: str | Path
-) -> tuple[Path, int]:
-    """Write the candidate graph with the links of ``tracks`` labelled as true.
+def context_from_geff(path: str | Path, out: str | Path) -> Path:
+    """A context GEFF from ``path``: as is, or rebuilt from a tracks GEFF.
 
-    ``tracks`` is a napari-track-edit graph (ids shifted by ``DISPLAY_OFFSET``). Returns
-    the path and the number of track links that are not candidate links (skipped).
+    A tracks GEFF (exported from the widget) has only the chosen links; the candidate
+    graph is rebuilt from its masks and the images stored in its metadata.
     """
-    graph, _ = td.graph.IndexedRXGraph.from_geff(str(candidate))
-    ea = graph.edge_attrs(attr_keys=[EID, ES, ET])
-    eid_of = {
-        (int(s), int(t)): int(e) for e, s, t in ea.select([EID, ES, ET]).iter_rows()
-    }
-    sol = solution_of(tracks).edge_attrs(attr_keys=[ES, ET])
-    links = [
-        (int(s) - DISPLAY_OFFSET, int(t) - DISPLAY_OFFSET)
-        for s, t in sol.select([ES, ET]).iter_rows()
-    ]
-    true = [eid_of[k] for k in links if k in eid_of]
-    n_children: dict[int, int] = {}
-    for s, _t in links:
-        n_children[s] = n_children.get(s, 0) + 1
-    div = [eid_of[(s, t)] for s, t in links if (s, t) in eid_of and n_children[s] >= 2]
-    for key, ids in (("edge_is_gt", true), ("is_div", div)):
-        if key in graph.edge_attr_keys():
-            graph.remove_edge_attr_key(key)
-        graph.add_edge_attr_key(key, pl.Boolean, False)
-        graph.update_edge_attrs(attrs={key: True}, edge_ids=ids)
-    out = Path(out)
-    from tabulatrack.io import save_tracks
+    from tabulatrack.io import from_tracks
 
-    save_tracks(graph, out, overwrite=True)
-    return out, len(links) - len(true)
+    tracks, _ = td.graph.IndexedRXGraph.from_geff(str(path))
+    if "edge_is_gt" in tracks.edge_attr_keys():
+        return Path(path)
+    images = tracks.metadata.get("path")
+    if images is None:
+        raise ValueError(f"{path} is not a context and stores no image path")
+    shape = list(tracks.metadata["shape"])
+    labels = np.zeros(shape, dtype=np.int32)
+    na = tracks.node_attrs(attr_keys=[NID, "t", "mask"])
+    for nid, t, m in na.select([NID, "t", "mask"]).iter_rows():
+        m.paint_buffer(labels[int(t)], int(nid) + 1)
+    if is_2d(tracks):
+        labels = labels[:, 0]
+    return from_tracks(labels, images, tracks, out, overwrite=True)
 
 
 def tracker_graph(graph: td.graph.BaseGraph, two_d: bool) -> td.graph.IndexedRXGraph:

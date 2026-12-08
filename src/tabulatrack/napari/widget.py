@@ -53,9 +53,9 @@ from tabulatrack.napari.session import (
     DISPLAY_OFFSET,
     Query,
     Session,
+    context_from_geff,
     display_graph,
     is_2d,
-    save_as_context,
     tracker_graph,
 )
 
@@ -320,7 +320,8 @@ class TabulaTrackWidget(QWidget):
             "kind (same microscope and cells). No questions needed."
         )
         self.movie_edit.setToolTip(
-            "A context GEFF (exported 'as context') or a CTC sequence folder."
+            "A tracks or context GEFF (e.g. exported from this widget), or a CTC\n"
+            "sequence folder."
         )
         self.ctx_bank.setToolTip(
             "Learn from a fixed sample of links from the CTC training movies."
@@ -412,14 +413,12 @@ class TabulaTrackWidget(QWidget):
         box = QGroupBox("Export")
         lay = QHBoxLayout(box)
         for text, fn, tip in (
-            ("GEFF…", self.export_geff, "The tracks as a GEFF graph."),
-            ("CTC folder…", self.export_ctc, "The tracks in CTC format (RES)."),
             (
-                "As context…",
-                self.export_context,
-                "The candidate graph with these tracks as labels, to use as\n"
-                "context for another movie.",
+                "GEFF…",
+                self.export_geff,
+                "The tracks as a GEFF graph; load it as context for another movie.",
             ),
+            ("CTC folder…", self.export_ctc, "The tracks in CTC format (RES)."),
         ):
             b = QPushButton(text)
             b.setToolTip(tip)
@@ -541,9 +540,11 @@ class TabulaTrackWidget(QWidget):
         contexts: list[Any] = []
         if job["mode"] == 0:
             movie = Path(job["movie"])
+            yield "Building the context…"
             if movie.suffix != ".geff":  # a CTC sequence folder
-                yield "Building the context from the CTC sequence…"
                 movie = from_ctc(movie, work / "context.geff", overwrite=True)
+            else:
+                movie = context_from_geff(movie, work / "context.geff")
             contexts.append(movie)
         if job["bank"]:
             yield "Loading the CTC context bank…"
@@ -884,6 +885,8 @@ class TabulaTrackWidget(QWidget):
             self, "Save tracks as GEFF", "tracks.geff"
         )
         if path:
+            if self.session is not None:  # so the GEFF can be used as context
+                sol.metadata["path"] = self.session.inputs.graph_full.metadata["path"]
             sol.to_geff(path, overwrite=True)
             show_info(f"Saved {path}")
 
@@ -898,25 +901,6 @@ class TabulaTrackWidget(QWidget):
         if path:
             save_tracks(sol, path, ctc=True, overwrite=True)
             show_info(f"Saved {path}")
-
-    def export_context(self) -> None:
-        """Write the candidate graph labelled by the current tracks, as context."""
-        tracks = self.tracks_viewer.tracks
-        if tracks is None or self.session is None:
-            show_warning("No tracks yet.")
-            return
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Save as context GEFF", "context.geff"
-        )
-        if not path:
-            return
-        out, skipped = save_as_context(
-            self.session.inputs.candidate_path, tracks.graph_solution, path
-        )
-        msg = f"Saved {out}"
-        if skipped:
-            msg += f" ({skipped} links are not candidate links and were skipped)"
-        show_info(msg)
 
 
 class TabulaTrackLauncher(QWidget):

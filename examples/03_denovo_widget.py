@@ -13,8 +13,8 @@
 # 3. **Edit**: after Finish, correct the rest by hand with napari-track-edit.
 #    TabulaTrack no longer retracks, so hand edits are never overwritten.
 #
-# Export (GEFF, CTC folder, or as context for the next movie) is at the bottom of the
-# TabulaTrack tab. Needs the napari extra:
+# Export (GEFF or CTC folder) is at the bottom of the TabulaTrack tab. An exported GEFF
+# can be loaded as context for the next movie. Needs the napari extra:
 # `pip install "tabulatrack[napari]"`.
 # The widget is also in napari's Plugins menu (TabulaTrack).
 
