@@ -110,20 +110,6 @@ def from_tracks(
     return candidate_graph(labels, images, out, gt_graph=tracks, overwrite=overwrite)
 
 
-def _fix_inertia_tensor(graph: td.graph.BaseGraph) -> None:
-    # tracksdata reads this array back as nested lists, which it cannot write
-    key = "inertia_tensor"
-    if key not in graph.node_attr_keys():
-        return
-    na = graph.node_attrs(attr_keys=[td.DEFAULT_ATTR_KEYS.NODE_ID, key])
-    vals = [np.zeros((3, 3)) if not v else np.asarray(v) for v in na[key].to_list()]
-    graph.remove_node_attr_key(key)
-    graph.add_node_attr_key(key, pl.Array(pl.Float64, (3, 3)), np.zeros((3, 3)))
-    graph.update_node_attrs(
-        attrs={key: vals}, node_ids=na[td.DEFAULT_ATTR_KEYS.NODE_ID].to_list()
-    )
-
-
 def save_tracks(
     graph: td.graph.BaseGraph,
     out: str | Path,
@@ -139,6 +125,5 @@ def save_tracks(
     if ctc:
         hoct.save_ctc(graph, out, overwrite=overwrite)
         return out
-    _fix_inertia_tensor(graph)
     graph.to_geff(out, overwrite=overwrite)
     return out

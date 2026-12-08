@@ -3949,7 +3949,7 @@ requires-dist = [
     { name = "tabdpt", marker = "extra == 'tabfm'", specifier = "==1.3.1" },
     { name = "tabicl", marker = "extra == 'tabfm'", specifier = "==2.2.0" },
     { name = "tabpfn", specifier = "==10.3.0" },
-    { name = "tracksdata", specifier = "==0.1.0rc13" },
+    { name = "tracksdata", specifier = "==0.1.0rc14" },
 ]
 provides-extras = ["dev", "napari", "tabfm", "test", "test-napari"]
 
@@ -4104,7 +4104,7 @@ wheels = [
 
 [[package]]
 name = "tracksdata"
-version = "0.1.0rc13"
+version = "0.1.0rc14"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bidict" },
@@ -4128,9 +4128,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c4/65/d87ae70719661dccb17c71947872dd33338b24d8d00fcea55dcf377b01fc/tracksdata-0.1.0rc13.tar.gz", hash = "sha256:2a911027e88d6fdfbc420389f72c586f7ad812a0f2199ebeffd26a307b6498b0", size = 284521, upload-time = "2026-11-18T19:40:06.077Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e1/3a/bec08af81197ccedf316ee338ab3697732cef743741a6d8d629c713a4e5f/tracksdata-0.1.0rc14.tar.gz", hash = "sha256:245dc4565102bd61cf6b7facb395be049dd300b5eec4d1e612074fac91ba97a4", size = 284877, upload-time = "2026-12-08T20:01:01.615Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/82/a75e5f134d672c5e57ecf64c79b42d26b8d68eb950b85c93cac537d881a6/tracksdata-0.1.0rc13-py3-none-any.whl", hash = "sha256:b3882d339793ed142a485ed9c38d174d4861224f83989d85d3e0a0ff6af61142", size = 314987, upload-time = "2026-11-18T19:40:04.387Z" },
+    { url = "https://files.pythonhosted.org/packages/02/fb/17d299cb477ffe6030099dbd3a16b617181ae6b78f830036067c393a4bcf/tracksdata-0.1.0rc14-py3-none-any.whl", hash = "sha256:353df2e2094afb0f44b17da8ae81f47a1dadf3ad100327ef2019346d4021eacb", size = 315368, upload-time = "2026-12-08T20:01:00.007Z" },
 ]
 
 [[package]]
