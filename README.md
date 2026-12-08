@@ -45,10 +45,8 @@ The paper's results use Gurobi. Academics get a free named-user licence:
    Gurobi download centre.
 3. The licence file goes to `~/gurobi.lic` by default.
 
-To pick the solver explicitly: `TrackerConfig(solver_preference="scip")`. With a
-token-server (floating) Gurobi licence, as on many clusters, ilpy 0.6 mistakes the licence
-for the size-limited one and falls back to SCIP; force Gurobi with
-`TrackerConfig(solver_preference="gurobirestricted")`.
+To pick the solver explicitly: `TrackerConfig(solver_preference="scip")`. On the 16 CTC
+datasets SCIP gives the same tracks as Gurobi, with an ILP about 17x slower.
 
 ## Examples
 
@@ -114,6 +112,8 @@ annotations then take over (pool them: `track(candidate=movie, context=[load_ban
 `TrackerConfig.bacteria()` the one used on the bacteria benchmark (scorer: Causilo,
 `pip install "tabulatrack[tabfm] @ git+https://github.com/royerlab/tabulatrack"`).
 TabPFN runs on the GPU by default; use `TrackerConfig(device="cpu")` without one.
+The paper's results were made with tabpfn 9.2; tabpfn 10.3 (installed) gives the same
+tracks on 31 of the 32 CTC pairs and the same mean scores.
 
 ## Paper and code
 
