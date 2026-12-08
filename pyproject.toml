@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
 name = "tabulatrack"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "Cell Tracking with Tabular Foundation Models"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
@@ -28,14 +28,22 @@ tabfm = [
     "catboost==1.2.10",
 ]
 napari = ["napari-track-edit==1.1.0", "pyqt6"]
-test = ["pytest", "scikit-learn"]
+test = ["pytest", "pytest-cov", "scikit-learn"]
 dev = ["pre-commit"]
 
 [project.entry-points."napari.manifest"]
 tabulatrack = "tabulatrack.napari:napari.yaml"
 
+[tool.hatch.version]
+source = "vcs"
+# release tags are v*; other tags (bank-v1: the bank download) are not versions
+raw-options = { scm = { git = { describe_command = "git describe --dirty --tags --long --match v*" } } }
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/tabulatrack"]
+
+[tool.coverage.run]
+source = ["tabulatrack"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

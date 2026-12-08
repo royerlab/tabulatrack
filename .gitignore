@@ -8,3 +8,5 @@ build/
 data/
 !tests/data/
 out/
+.coverage
+coverage.xml
