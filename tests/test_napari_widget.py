@@ -337,7 +337,6 @@ def test_answers_advance_and_batch_retracks(
         qtbot.waitUntil(lambda: not w.busy, timeout=WAIT)
     assert w.retrack_btn.text() == "Retrack now"
     assert "Last retrack" in w.counts.text()
-    assert "Expected errors" in w.counts.text()
     assert w.i == 0 and w.queries
 
 

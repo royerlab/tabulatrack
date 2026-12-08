@@ -665,8 +665,6 @@ class TabulaTrackWidget(QWidget):
         lines = [f"Answers: {s.n_yes} yes, {s.n_no} no (+{s.n_implied} implied no)"]
         if s.n_changed is not None:
             lines.append(f"Last retrack: {s.n_changed} links changed")
-        if s.can_score():
-            lines.append(f"Expected errors: ~{s.expected_errors():.0f}")
         self.counts.setText("\n".join(lines))
 
     def _mask_region(self, node: int) -> tuple[tuple[slice, ...], np.ndarray]:

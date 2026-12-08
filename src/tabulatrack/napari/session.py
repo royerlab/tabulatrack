@@ -163,10 +163,6 @@ class Session:
         self.sol, self.pred = sol, pred
         return pred
 
-    def expected_errors(self) -> float:
-        """Sum of 1 - p over the chosen links."""
-        return float((1.0 - self.p[self.sol]).sum())
-
     # suggestions
     def propose(self, k: int | None = None) -> list[Query]:
         """The unanswered cells whose parent is least clear, each with its best link."""

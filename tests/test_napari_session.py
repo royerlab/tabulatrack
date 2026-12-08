@@ -112,7 +112,6 @@ def test_retrack_with_prior_then_scored(session: Session) -> None:
     s.retrack()
     assert isinstance(s.n_changed, int)
     assert not np.allclose(s.p, _distance_prior(s.d))
-    assert 0.0 <= s.expected_errors() <= s.sol.sum()
 
 
 def test_propose_skips_answered_and_respects_k(session: Session) -> None:

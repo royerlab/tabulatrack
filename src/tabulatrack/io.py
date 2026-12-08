@@ -10,7 +10,6 @@ from pathlib import Path
 import hoct
 import numpy as np
 import numpy.typing
-import polars as pl
 import tracksdata as td
 from hoct.features import create_graph
 from hoct.features.graph import convert_to_3d
