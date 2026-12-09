@@ -3900,6 +3900,8 @@ napari = [
     { name = "napari" },
     { name = "napari-track-edit" },
     { name = "pyqt6" },
+    { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "zarr", version = "3.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 tabfm = [
     { name = "catboost" },
@@ -3921,6 +3923,8 @@ test-napari = [
     { name = "pytest-cov" },
     { name = "pytest-qt" },
     { name = "scikit-learn" },
+    { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "zarr", version = "3.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.metadata]
@@ -3950,6 +3954,8 @@ requires-dist = [
     { name = "tabicl", marker = "extra == 'tabfm'", specifier = "==2.2.0" },
     { name = "tabpfn", specifier = "==10.3.0" },
     { name = "tracksdata", specifier = "==0.1.0rc14" },
+    { name = "zarr", marker = "extra == 'napari'" },
+    { name = "zarr", marker = "extra == 'test-napari'" },
 ]
 provides-extras = ["dev", "napari", "tabfm", "test", "test-napari"]
 

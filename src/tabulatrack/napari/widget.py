@@ -97,6 +97,23 @@ def _device() -> str:
         return "cpu"
 
 
+def _save_zarr(data: Any, path: Path) -> Path:
+    """Write an image layer's data to a Zarr array, one frame at a time."""
+    import zarr
+
+    shape = tuple(np.shape(data))
+    arr = zarr.create_array(
+        store=str(path),
+        shape=shape,
+        dtype=data.dtype,
+        chunks=(1, *shape[1:]),
+        overwrite=True,
+    )
+    for t in range(shape[0]):
+        arr[t] = np.asarray(data[t])
+    return path
+
+
 def _path_row(placeholder: str, pick: Any) -> tuple[QWidget, QLineEdit]:
     row, edit, btn = QWidget(), QLineEdit(), QPushButton("…")
     edit.setPlaceholderText(placeholder)
@@ -230,7 +247,7 @@ class TabulaTrackWidget(QWidget):
         form.addRow("Images", self.image_combo)
         form.addRow("Labels", self.labels_combo)
         row, self.images_edit = _path_row(
-            "image file or folder (read again for gap filling)", self._pick_images
+            "empty: the image layer is saved to the output folder", self._pick_images
         )
         form.addRow("Image files", row)
         self.geff_row, self.cand_edit = _path_row("candidate GEFF", self._pick_geff)
@@ -257,12 +274,14 @@ class TabulaTrackWidget(QWidget):
         )
         self.images_edit.setToolTip(
             "Where the images are on disk. The candidate graph stores this path\n"
-            "and gap filling reads the images back from it, so a layer alone\n"
-            "is not enough. Filled in from the image layer when napari knows it."
+            "and gap filling reads the images back from it. Filled in from the\n"
+            "image layer when napari knows its file; left empty, Track saves the\n"
+            "image layer to the output folder (images.zarr)."
         )
         self.cand_edit.setToolTip("A candidate GEFF written by candidate_graph.")
         self.work_edit.setToolTip(
-            "TabulaTrack writes its files here (candidate graph, context)."
+            "TabulaTrack writes its files here (candidate graph, context, and\n"
+            "the images when they have no file)."
         )
         self.viewer.layers.events.inserted.connect(self._refresh_layers)
         self.viewer.layers.events.inserted.connect(self._bind_layer_keys)
@@ -279,8 +298,7 @@ class TabulaTrackWidget(QWidget):
     def _on_image_layer(self, name: str) -> None:
         layer = self.viewer.layers[name] if name in self.viewer.layers else None
         path = getattr(getattr(layer, "source", None), "path", None)
-        if path:
-            self.images_edit.setText(str(path))
+        self.images_edit.setText(str(path) if path else "")
 
     def _pick_images(self, edit: QLineEdit) -> None:
         path = QFileDialog.getExistingDirectory(self, "Folder of the images")
@@ -504,11 +522,22 @@ class TabulaTrackWidget(QWidget):
         else:
             name = self.labels_combo.currentText()
             images = self.images_edit.text().strip()
-            if not name or not images:
-                show_warning("Pick a labels layer and the image files.")
+            image = self.image_combo.currentText()
+            if not name or not (images or image):
+                show_warning("Pick an image layer and a labels layer.")
                 return None
-            job["images"] = Path(images)
             job["labels"] = np.asarray(self.viewer.layers[name].data)
+            job["images"] = Path(images) if images else None
+            if not images:
+                layer = self.viewer.layers[image]
+                data = layer.data[0] if layer.multiscale else layer.data
+                if layer.rgb or np.ndim(data) != job["labels"].ndim:
+                    show_warning(
+                        "The image layer has several channels: open the channel to "
+                        "track as its own layer first."
+                    )
+                    return None
+                job["image_data"] = data
         mode = self.ctx_group.checkedId()
         if mode == 0 and not self.movie_edit.text().strip():
             show_warning("Pick the context movie (GEFF or CTC sequence folder).")
@@ -540,6 +569,9 @@ class TabulaTrackWidget(QWidget):
         from tabulatrack.tracker import TrackerConfig
 
         work: Path = job["work"]
+        if job["candidate"] is None and job["images"] is None:
+            yield "Saving the image layer…"
+            job["images"] = _save_zarr(job["image_data"], work / "images.zarr")
         if job["candidate"] is None:
             yield "Building the candidate graph…"
             cand = candidate_graph(

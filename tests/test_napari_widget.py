@@ -17,6 +17,7 @@ pytest.importorskip("napari_track_edit")
 pytest.importorskip("pytestqt")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import hoct
 from napari.layers._source import Source
 from napari.utils.key_bindings import coerce_keybinding
 from napari_track_edit.data_views.views_coordinator.tracks_viewer import (
@@ -162,9 +163,8 @@ def test_image_path_from_the_layer_source(
     layer._source = Source(path=str(tmp_path))
     w._on_image_layer("other")
     assert w.images_edit.text() == str(tmp_path)
-    w.images_edit.setText("kept")
-    w._on_image_layer("missing")
-    assert w.images_edit.text() == "kept"
+    w._on_image_layer("missing")  # no file: the layer is saved on Track
+    assert w.images_edit.text() == ""
 
 
 def test_pickers(widget: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -212,6 +212,52 @@ def test_inputs_need_every_choice(widget: W.TabulaTrackWidget, movie_b: Path) ->
     assert not job["bank"]
     w.ctx_bank.setChecked(True)
     assert w._inputs()["bank"]
+
+
+def test_inputs_take_an_image_layer_without_a_file(
+    widget: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = widget
+    msgs: list[str] = []
+    monkeypatch.setattr(W, "show_warning", msgs.append)
+    w.work_edit.setText("out")
+    w.viewer.add_labels(np.zeros((2, 8, 8), int), name="seg")
+    w.viewer.add_image(np.ones((2, 8, 8)), name="img")
+    w.image_combo.setCurrentText("img")
+    job = w._inputs()
+    assert job is not None and job["images"] is None
+    assert job["image_data"].shape == (2, 8, 8)
+    w.viewer.add_image(np.ones((2, 3, 8, 8)), name="channels")
+    w.image_combo.setCurrentText("channels")
+    assert w._inputs() is None and "several channels" in msgs[-1]
+
+
+def test_setup_saves_the_image_layer(
+    widget: W.TabulaTrackWidget, movie_b: Path, tmp_path: Path
+) -> None:
+    labels = np.stack(
+        [tifffile.imread(p) for p in sorted((movie_b / "01_ERR_SEG").glob("*.tif"))]
+    )
+    images = np.stack(
+        [tifffile.imread(p) for p in sorted((movie_b / "01").glob("*.tif"))]
+    )
+    job = {
+        "work": tmp_path,
+        "candidate": None,
+        "labels": labels,
+        "images": None,
+        "image_data": images,
+        "mode": 2,
+        "movie": "",
+        "bank": False,
+        "preset": "CTC",
+        "device": "cpu",
+        "batch": 3,
+    }
+    steps, session = _run_setup(widget, job)
+    assert steps[0] == "Saving the image layer…"
+    assert np.array_equal(hoct.load_array(tmp_path / "images.zarr"), images)
+    assert session.inputs.graph_full.metadata["path"] == str(tmp_path / "images.zarr")
 
 
 def test_setup_builds_candidate_and_ctc_context(
