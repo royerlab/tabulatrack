@@ -373,6 +373,9 @@ class TabulaTrackWidget(QWidget):
         self.question = QLabel()
         self.question.setWordWrap(True)
         self.question.setTextFormat(Qt.RichText)
+        # room for two lines, so the buttons below do not jump between questions
+        self.question.setMinimumHeight(2 * self.question.fontMetrics().lineSpacing())
+        self.question.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self.detail = QLabel()
         self.detail.setStyleSheet("color: #c0c0c0;")
         lay.addWidget(self.question)
@@ -764,10 +767,9 @@ class TabulaTrackWidget(QWidget):
         if seg is not None:
             seg.opacity = FADE
         self.question.setText(
-            f"Question {self.i + 1} of {len(self.queries)}: is the "
-            f"<span style='color:{ASK_COLOR}'>outlined cell in frame {q.t}</span> "
-            f"the parent of the <span style='color:{ASK_COLOR}'>outlined cell in "
-            f"frame {q.t + 1}</span>?"
+            f"Question {self.i + 1}/{len(self.queries)}: is the earlier "
+            f"<span style='color:{ASK_COLOR}'>outlined cell</span> the parent of "
+            "the later one?"
         )
         self.detail.setText(f"link probability {q.p:.2f}")
         self._box = (np.min(lo, axis=0), np.max(hi, axis=0))

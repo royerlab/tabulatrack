@@ -361,7 +361,7 @@ def test_annotate_shows_tracks_and_blocks_edits(
     w.tracks_viewer.delete_node()  # blocked: only a message
     assert not w.tracks_viewer.tracking_layers.seg_layer.editable
     assert len(w.queries) == 4 and w.i == 0
-    assert "Question 1 of 4" in w.question.text()
+    assert "Question 1/4" in w.question.text()
     assert w.viewer.dims.current_step[0] == w.queries[0].t
     assert w.viewer.scene.camera.zoom <= W.ZOOM
 
