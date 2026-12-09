@@ -649,6 +649,8 @@ class TabulaTrackWidget(QWidget):
         assert self.session is not None and self.session.pred is not None
         graph = display_graph(self.session.pred)
         tracks = Tracks(graph, time_attr="t", ndim=len(self._shape))
+        if tracks.segmentation is not None:
+            tracks.enable_features(["area"])  # as napari-track-edit's import does
         self.tracks_viewer.update_tracks(tracks, NAME)
         self.viewer.canvas.overlays.text.visible = False
         if self.ask_layer is None or self.ask_layer not in self.viewer.layers:

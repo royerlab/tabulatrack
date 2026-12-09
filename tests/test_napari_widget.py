@@ -355,6 +355,7 @@ def test_annotate_shows_tracks_and_blocks_edits(
     assert _tabs(w) == {W.NAME, *W.VIEW_TABS}
     assert w.annotate_box.isVisibleTo(w) and not w.data_box.isVisibleTo(w)
     assert w.tracks_viewer.tracks is not None
+    assert "area" in w.tracks_viewer.tracks.features  # lineage view can plot it
     assert w.ask_layer is not None and w.ask_layer.data.any()
     for name in W.EDIT_ACTIONS:
         assert getattr(w.tracks_viewer, name) == w._edit_blocked
