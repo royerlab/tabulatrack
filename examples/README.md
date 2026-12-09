@@ -9,6 +9,10 @@ Each example comes in two forms with the same content:
   They are generated from `raw/` (by the jupytext pre-commit hook) and stored without
   outputs: edit the scripts in `raw/`, not the notebooks.
 
+The numbers in the figure mark which example uses each input and output:
+
+![Which example covers what](../docs/figures/data_formats_examples.png)
+
 | Example | What it shows |
 |---|---|
 | `01_annotated_movie` ([py](raw/01_annotated_movie.py), [notebook](notebooks/01_annotated_movie.ipynb)) | Track a movie with another annotated movie as context. |

@@ -79,7 +79,12 @@ They download a small CTC dataset (PhC-C2DH-U373) on first run.
 TabulaTrack tracks candidate graphs in [GEFF](https://github.com/live-image-tracking-tools/geff)
 format: one node per segmented cell, with its features, and candidate links between cells in
 nearby frames. You need one for the movie to track and one with labelled links (the
-context). The context can come from a CTC training sequence or from your own tracks:
+context). The context can come from a CTC training sequence, from your own tracks, or
+from the CTC context bank:
+
+![From your data to tracks](docs/figures/data_formats.png)
+
+In code:
 
 ```python
 from tabulatrack.io import candidate_graph, from_ctc, from_tracks

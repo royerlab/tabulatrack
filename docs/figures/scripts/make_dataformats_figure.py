@@ -1,10 +1,12 @@
 """Draw docs/figures/data_formats.png: from your data to the two graphs to tracks.
 
-Run from the repository root: ``python docs/figures/make_dataformats_figure.py``.
+Run: ``python docs/figures/scripts/make_dataformats_figure.py`` (writes docs/figures).
 
 Two colours carry the data: yellow is the context (labelled links), purple is the
 movie to track, from the input files through the rows of the table to the saved
-tracks. Grey tags on the arrows are functions.
+tracks. Grey tags on the arrows are functions. A second version,
+``data_formats_examples.png``, marks which example (00-03) covers each input and
+output.
 """
 
 from pathlib import Path
@@ -12,7 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 
-HERE = Path(__file__).parent
+OUT_DIR = Path(__file__).parents[1]  # docs/figures
 plt.rcParams["font.family"] = ["Nimbus Sans", "DejaVu Sans"]
 CTX, CTX_DARK, CTX_TXT = "#f9efc8", "#ecd47c", "#8a6d0b"
 MOVIE, MOVIE_DARK, MOVIE_TXT = "#e8e3fa", "#b7a6f2", "#5a4fa0"
@@ -169,10 +171,44 @@ def tracks(ax, x, y, w, h):
     line(xs[:2], [rows[2]] * 2, "#f28e2b")
 
 
-def main() -> None:
-    fig = plt.figure(figsize=(16.6, 6.0))
+def chips(ax, x, y, names, side):
+    """Example numbers in a row, left of x (side=-1) or right of x (side=1)."""
+    order = list(reversed(names)) if side < 0 else names
+    for k, name in enumerate(order):
+        cx = x + side * (1.9 + 3.3 * k)
+        rbox(ax, cx, y, 2.9, 2, "#4a4a4a", z=10)
+        ax.text(
+            cx,
+            y - 0.05,
+            name,
+            ha="center",
+            va="center",
+            color="white",
+            fontsize=7,
+            weight="bold",
+            zorder=11,
+        )
+
+
+# which example uses which input and output (examples/raw/NN_*.py)
+EXAMPLES = {
+    "ctc": ["00", "01", "02"],
+    "tracks": ["00"],
+    "bank": ["02", "03"],
+    "folder": ["00", "01", "02"],
+    "tiff": ["00"],
+    "zarr": ["00"],
+    "array": ["00", "03"],
+    "geff": ["00", "01", "02", "03"],
+    "res": ["00", "01", "03"],
+}
+
+
+def draw(out: Path, examples: bool) -> None:
+    x0, x1 = (-11.5, 178) if examples else (-1.5, 164.5)
+    fig = plt.figure(figsize=((x1 - x0) / 10, 6.0))
     ax = fig.add_axes((0, 0, 1, 1))
-    ax.set_xlim(-1.5, 164.5)
+    ax.set_xlim(x0, x1)
     ax.set_ylim(2, 62)
     ax.axis("off")
 
@@ -194,9 +230,11 @@ def main() -> None:
         ("the CTC context bank", "downloaded once", "load_bank()"),
     ]
     ys = [51, 45, 39]
-    for (t, s, f), y in zip(ctx, ys, strict=True):
+    for (t, s, f), y, key in zip(ctx, ys, ("ctc", "tracks", "bank"), strict=True):
         data(ax, 13, y, 24, 5, t, CTX, s)
         func(ax, 35, y, f)
+        if examples:
+            chips(ax, 1, y, EXAMPLES[key], -1)
     one_of(ax, 25, ys, 45.5, (50, 45))
     data(ax, 60, 45, 20, 8, "context graph", CTX, "ctx.geff", bold=True)
     ax.text(
@@ -225,8 +263,11 @@ def main() -> None:
         ("array in memory", "labels = np.ndarray"),
     ]
     ys = [24, 18, 12, 6]
-    for (t, s), y in zip(movie, ys, strict=True):
+    keys = ("folder", "tiff", "zarr", "array")
+    for (t, s), y, key in zip(movie, ys, keys, strict=True):
         data(ax, 13, y, 24, 5, t, MOVIE, s)
+        if examples:
+            chips(ax, 1, y, EXAMPLES[key], -1)
     one_of(ax, 25, ys, 28, (50, 15))
     func(ax, 39.5, 15, "candidate_graph()")
     data(ax, 60, 15, 20, 8, "candidate graph", MOVIE, "movie.geff", bold=True)
@@ -271,8 +312,37 @@ def main() -> None:
     data(ax, 154.5, 33, 17, 5, "tracks.geff", MOVIE, "GEFF")
     data(ax, 154.5, 27, 17, 5, "RES/ folder", MOVIE, "CTC format")
 
+    if examples:
+        chips(ax, 163, 33, EXAMPLES["geff"], 1)
+        chips(ax, 163, 27, EXAMPLES["res"], 1)
+        rbox(ax, 128.5, 6, 3, 2, "#4a4a4a")
+        ax.text(
+            128.5,
+            5.95,
+            "00",
+            ha="center",
+            va="center",
+            color="white",
+            fontsize=7,
+            weight="bold",
+        )
+        ax.text(
+            131,
+            6,
+            "example that uses this input or output",
+            va="center",
+            fontsize=8.5,
+            color=NOTE,
+        )
+
     ax.set_aspect("equal")
-    fig.savefig(HERE / "data_formats.png", dpi=150, facecolor="white")
+    fig.savefig(out, dpi=150, facecolor="white")
+    plt.close(fig)
+
+
+def main() -> None:
+    draw(OUT_DIR / "data_formats.png", examples=False)
+    draw(OUT_DIR / "data_formats_examples.png", examples=True)
 
 
 if __name__ == "__main__":
