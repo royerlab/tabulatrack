@@ -6,6 +6,8 @@
 # to build them from each supported format. Every graph built here plugs into examples
 # 1-3.
 #
+# ![From your data to tracks](../../docs/figures/data_formats.png)
+#
 # - **Movie to track**: a segmentation + the raw images, as a folder of frames, a TIFF
 #   stack, a Zarr store or an array; or a candidate GEFF built before.
 # - **Context**: a CTC sequence, your own tracks (GEFF with masks), or a context GEFF

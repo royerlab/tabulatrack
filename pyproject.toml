@@ -94,6 +94,7 @@ ignore = [
 "tests/*.py" = ["D", "S"]
 # notebook-style scripts (# %%): imports inside cells
 "examples/raw/*.py" = ["D", "E402"]
+"docs/figures/*.py" = ["D"]
 
 [tool.ruff.format]
 docstring-code-format = true
