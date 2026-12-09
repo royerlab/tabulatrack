@@ -1,0 +1,5 @@
+# examples/raw/*.py (percent scripts) are the source; examples/notebooks/*.ipynb are
+# generated from them by the jupytext pre-commit hook
+formats = "notebooks///ipynb,raw///py:percent"
+notebook_metadata_filter = "-all"
+cell_metadata_filter = "-all"

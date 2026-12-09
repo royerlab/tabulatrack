@@ -10,10 +10,9 @@
 # starting point, and your own annotations (example 3) take over.
 
 # %%
-from ctc_data import ctc_tracks, fetch_ctc
-
 from tabulatrack import TrackerConfig, track
 from tabulatrack.bank import load_bank
+from tabulatrack.datasets import ctc_tracks, fetch_ctc
 from tabulatrack.evaluate import evaluate
 from tabulatrack.io import candidate_graph, save_tracks
 

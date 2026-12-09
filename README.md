@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" alt="TabulaTrack logo" width="480">
+  <img src="docs/figures/logo.png" alt="TabulaTrack logo" width="480">
 </p>
 
 # TabulaTrack
@@ -18,7 +18,7 @@ picks a valid lineage.
 > Paper: *TabulaTrack: Putting Few-Shot Cell Tracking on the Table*,
 > T. A. P. M. Huijben, J. Bragantini, L. A. Royer. arXiv: `TODO (link after arXiv)`.
 
-![TabulaTrack overview](docs/overview.png)
+![TabulaTrack overview](docs/figures/overview.png)
 
 **a**, From microscopy images and their segmentation, TabulaTrack builds a graph of
 candidate links, predicts a probability per link and solves for the tracks. **b**, Each
@@ -62,14 +62,15 @@ datasets SCIP gives the same tracks as Gurobi, with an ILP about 17x slower.
 
 ## Examples
 
-Notebook-style scripts (`# %%` cells) in [`examples/`](examples):
+In [`examples/`](examples), as notebooks ([`examples/notebooks/`](examples/notebooks)) and
+as scripts with `# %%` cells ([`examples/raw/`](examples/raw)):
 
 | Example | Context |
 |---|---|
-| `01_annotated_movie.py` | another annotated movie (a CTC sequence) |
-| `02_ctc_bank.py` | the CTC context bank: no labels needed |
-| `03_denovo_widget.py` | your own annotations, in napari (`[napari]` extra) |
-| `00_data_formats.py` | how to build the inputs from each format |
+| `01_annotated_movie` | another annotated movie (a CTC sequence) |
+| `02_ctc_bank` | the CTC context bank: no labels needed |
+| `03_denovo_widget` | your own annotations, in napari (`[napari]` extra) |
+| `00_data_formats` | how to build the inputs from each format |
 
 They download a small CTC dataset (PhC-C2DH-U373) on first run.
 

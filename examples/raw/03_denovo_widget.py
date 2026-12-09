@@ -20,9 +20,9 @@
 
 # %%
 import napari
-from ctc_data import fetch_ctc
 from dask.array.image import imread
 
+from tabulatrack.datasets import fetch_ctc
 from tabulatrack.napari.widget import open_widget
 
 ds = fetch_ctc("PhC-C2DH-U373")  # downloads ~43 MB into data/ once

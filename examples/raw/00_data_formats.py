@@ -22,10 +22,10 @@
 import numpy as np
 import tifffile
 import zarr
-from ctc_data import fetch_ctc
 from hoct import load_array
 
 from tabulatrack import track
+from tabulatrack.datasets import fetch_ctc
 from tabulatrack.io import candidate_graph, from_ctc, from_tracks, save_tracks
 
 ds = fetch_ctc("PhC-C2DH-U373")

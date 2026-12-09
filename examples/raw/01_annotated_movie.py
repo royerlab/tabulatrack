@@ -6,14 +6,14 @@
 # Tracking Challenge (CTC) dataset PhC-C2DH-U373. Sequence 01, with its ground-truth
 # tracks, is the context; sequence 02 is tracked from its segmentation only.
 #
-# Run as a script (`python examples/01_annotated_movie.py`) or cell by cell (`# %%`).
+# Run as a script (`python examples/raw/01_annotated_movie.py`), cell by cell (`# %%`),
+# or as the notebook in `examples/notebooks/`.
 # Other input formats (TIFF stacks, Zarr, your own tracks as context): see
 # `00_data_formats.py`.
 
 # %%
-from ctc_data import ctc_tracks, fetch_ctc
-
 from tabulatrack import TrackerConfig, track
+from tabulatrack.datasets import ctc_tracks, fetch_ctc
 from tabulatrack.evaluate import evaluate
 from tabulatrack.io import candidate_graph, from_ctc, save_tracks
 

@@ -1,19 +1,22 @@
 # Examples
 
-Each example is a Python script split into notebook cells (`# %%`): run it as a script,
-or cell by cell in VS Code or Jupyter. Run from the repository root:
+Each example comes in two forms with the same content:
 
-```bash
-python examples/01_annotated_movie.py
-```
+- [`raw/`](raw): Python scripts split into notebook cells (`# %%`). Run as a script from
+  the repository root (`python examples/raw/01_annotated_movie.py`), or cell by cell in
+  VS Code or Jupyter.
+- [`notebooks/`](notebooks): the same examples as Jupyter notebooks, easier to read.
+  They are generated from `raw/` (by the jupytext pre-commit hook) and stored without
+  outputs: edit the scripts in `raw/`, not the notebooks.
 
 | Example | What it shows |
 |---|---|
-| [`01_annotated_movie.py`](01_annotated_movie.py) | Track a movie with another annotated movie as context. |
-| [`02_ctc_bank.py`](02_ctc_bank.py) | Track without any labels, from the CTC context bank. |
-| [`03_denovo_widget.py`](03_denovo_widget.py) | Annotate your own movie in napari, then edit by hand. |
-| [`00_data_formats.py`](00_data_formats.py) | Build the inputs from your data: TIFF, Zarr, arrays, your own tracks. |
+| `01_annotated_movie` ([py](raw/01_annotated_movie.py), [notebook](notebooks/01_annotated_movie.ipynb)) | Track a movie with another annotated movie as context. |
+| `02_ctc_bank` ([py](raw/02_ctc_bank.py), [notebook](notebooks/02_ctc_bank.ipynb)) | Track without any labels, from the CTC context bank. |
+| `03_denovo_widget` ([py](raw/03_denovo_widget.py), [notebook](notebooks/03_denovo_widget.ipynb)) | Annotate your own movie in napari, then edit by hand. |
+| `00_data_formats` ([py](raw/00_data_formats.py), [notebook](notebooks/00_data_formats.ipynb)) | Build the inputs from your data: TIFF, Zarr, arrays, your own tracks. |
 
 The examples download a small Cell Tracking Challenge dataset (PhC-C2DH-U373, 43 MB)
-into `data/` on first run and write their outputs to `out/`. TabPFN runs on the GPU
-(about 2 minutes per example on one RTX 3090).
+into `data/` on first run (`tabulatrack.datasets.fetch_ctc`) and write their outputs to
+`out/`, both relative to where you run them. TabPFN runs on the GPU (about 2 minutes per
+example on one RTX 3090).

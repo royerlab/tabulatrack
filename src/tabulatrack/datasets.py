@@ -1,4 +1,4 @@
-"""Download a Cell Tracking Challenge training dataset (used by the examples)."""
+"""Download Cell Tracking Challenge training datasets (used by the examples)."""
 
 from pathlib import Path
 
@@ -12,8 +12,10 @@ URL = "https://data.celltrackingchallenge.net/training-datasets/{}.zip"
 def fetch_ctc(dataset: str, root: str | Path = "data") -> Path:
     """Download and unpack ``dataset`` (e.g. ``"PhC-C2DH-U373"``) into ``root``.
 
-    The CTC data has its own conditions of use (https://celltrackingchallenge.net/datasets/):
-    cite the CTC when you publish results obtained with it.
+    Returns the dataset folder, with one subfolder per sequence (``01``, ``02``, ...).
+    The CTC data has its own conditions of use
+    (https://celltrackingchallenge.net/datasets/): cite the CTC when you publish
+    results obtained with it.
     """
     root = Path(root)
     if not (root / dataset).exists():
