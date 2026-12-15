@@ -113,7 +113,7 @@ as scripts with `# %%` cells ([`examples/raw/`](examples/raw)):
 | `00_data_formats` | how to build the inputs from each format |
 
 They download a small CTC dataset on first run (PhC-C2DH-U373; the widget example
-DIC-C2DH-HeLa, which has divisions).
+Fluo-N2DH-SIM+, which has divisions).
 
 ## Inputs
 

@@ -44,6 +44,14 @@ def _check_solution(sol: td.graph.BaseGraph, cand_geff: Path) -> None:
     assert (dt >= 1).all()
 
 
+def test_cells_the_ilp_rejects_stay(cand_geff: Path, ctx_geff: Path) -> None:
+    cfg = replace(CFG, ilp_node_weight=5.0)  # selecting a cell costs more than it gains
+    sol = track(candidate=cand_geff, context=ctx_geff, config=cfg)
+    cand = td.graph.IndexedRXGraph.from_geff(str(cand_geff))[0]
+    assert sol.num_nodes() == cand.num_nodes()
+    assert sol.num_edges() == 0
+
+
 def test_evaluate_counts_cells_without_links(movie_b: Path) -> None:
     gt, pred = gt_tracks(movie_b), gt_tracks(movie_b)
     convert_to_3d(gt)

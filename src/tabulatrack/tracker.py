@@ -14,7 +14,6 @@ from tabulatrack.features import (
     EID,
     ES,
     ET,
-    NID,
     EdgeData,
     F,
     X,
@@ -307,18 +306,9 @@ def _solution_graph(graph: td.graph.BaseGraph, ids: np.ndarray) -> td.graph.Base
         graph.update_edge_attrs(attrs={key: False}, edge_ids=graph.edge_ids())
     graph.update_edge_attrs(attrs={key: True}, edge_ids=list(ids))
     pred = graph.filter(node_ids=graph.node_ids()).subgraph().detach()
-    _drop_unflagged(pred)
-    return pred
-
-
-def _drop_unflagged(pred: td.graph.BaseGraph) -> None:
-    """Remove the links and cells that are not flagged as solution, in place."""
-    key = td.DEFAULT_ATTR_KEYS.SOLUTION
     ea = pred.edge_attrs(attr_keys=[EID, key])
     pred.bulk_remove_edges(ea.filter(~pl.col(key))[EID].to_list())
-    if key in pred.node_attr_keys():  # cells are only flagged by gap filling
-        na = pred.node_attrs(attr_keys=[NID, key])
-        pred.bulk_remove_nodes(na.filter(~pl.col(key))[NID].to_list())
+    return pred
 
 
 def _bridge_and_fill(
@@ -347,7 +337,6 @@ def _bridge_and_fill(
         cfg.fill_gaps_dilation_radius,
         cfg.fill_gaps_morph_snake,
     )
-    _drop_unflagged(pred)  # the bridged link of each filled gap, and empty fills
     return pred
 
 

@@ -81,7 +81,7 @@ def fill_gaps(
     """Fill gaps of up to ``max_gap`` frames in a solution, in place.
 
     Along each selected link that skips frames, a cell is segmented in every missing
-    frame with a morphological snake and linked in.
+    frame with a morphological snake and linked in, replacing that link.
     """
     graph.assign_tracklet_ids(reset=True)
     edge_attrs = graph.edge_attrs().filter(
@@ -183,3 +183,9 @@ def fill_gaps(
                 if current_mask.mask.sum() == 0:
                     _remove_empty_node(graph, node["node_id"])
                     break
+
+    # what is flagged off by now: the links that got filled, and the empty fills
+    ea = graph.edge_attrs(attr_keys=[EID, SOL])
+    graph.bulk_remove_edges(ea.filter(~pl.col(SOL))[EID].to_list())
+    na = graph.node_attrs(attr_keys=["node_id", SOL])
+    graph.bulk_remove_nodes(na.filter(~pl.col(SOL))["node_id"].to_list())

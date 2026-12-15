@@ -5,7 +5,6 @@ from tracksdata.nodes._mask import Mask
 
 from tabulatrack.fill_gaps import InverseGradient, fill_gaps
 
-SOL = td.DEFAULT_ATTR_KEYS.SOLUTION
 SIZE, R = 48, 5
 
 
@@ -72,20 +71,18 @@ def test_fill_gap_adds_a_cell() -> None:
     fill_gaps(grad, g, max_gap=2, dilation_radius=4, morph_snake_kwargs=KW)
     assert g.num_nodes() == 3
     new = (set(g.node_ids()) - set(ids.values())).pop()
-    sol = g.edge_attrs(attr_keys=["source_id", "target_id", SOL]).filter(pl.col(SOL))
-    links = set(zip(sol["source_id"], sol["target_id"], strict=True))
-    assert links == {(ids["a"], new), (new, ids["b"])}
+    ea = g.edge_attrs(attr_keys=["source_id", "target_id"])
+    links = set(zip(ea["source_id"], ea["target_id"], strict=True))
+    assert links == {(ids["a"], new), (new, ids["b"])}, "the skip link is replaced"
 
 
 def test_filled_cell_inside_another_is_removed() -> None:
     g, ids = _graph(blocker=True)
     grad = InverseGradient(None, g, sigma=1.0, images=_images())
     fill_gaps(grad, g, max_gap=2, dilation_radius=4, morph_snake_kwargs=KW)
-    na = g.node_attrs(attr_keys=["node_id", SOL])
-    kept = set(na.filter(pl.col(SOL))["node_id"])
-    assert kept == set(ids.values()), "the filled cell overlaps the blocker"
-    sol = g.edge_attrs(attr_keys=["source_id", "target_id", SOL]).filter(pl.col(SOL))
-    links = set(zip(sol["source_id"], sol["target_id"], strict=True))
+    assert set(g.node_ids()) == set(ids.values()), "the fill overlaps the blocker"
+    ea = g.edge_attrs(attr_keys=["source_id", "target_id"])
+    links = set(zip(ea["source_id"], ea["target_id"], strict=True))
     assert links == {(ids["a"], ids["b"])}, "the skip link is restored"
 
 

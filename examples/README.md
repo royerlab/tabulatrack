@@ -21,7 +21,7 @@ The numbers in the figure mark which example uses each input and output:
 | `00_data_formats` ([py](raw/00_data_formats.py), [notebook](notebooks/00_data_formats.ipynb)) | Build the inputs from your data: TIFF, Zarr, arrays, your own tracks. |
 
 The examples download a small Cell Tracking Challenge dataset (PhC-C2DH-U373, 43 MB;
-example 03 DIC-C2DH-HeLa, 41 MB, which has divisions)
+example 03 Fluo-N2DH-SIM+, 99 MB, which has divisions)
 into `data/` on first run (`tabulatrack.datasets.fetch_ctc`) and write their outputs to
 `out/`, both relative to where you run them. TabPFN runs on the GPU (about 2 minutes per
 example on one RTX 3090). The very first run also downloads the TabPFN weights (about
