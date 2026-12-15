@@ -77,6 +77,7 @@ def test_fixed_proba_gives_stored_tracks(
         proba = np.array(stored["proba"])
 
     sol = tracker.solve_from_proba(inputs, CFG, proba)
+    assert sol.edge_attrs(attr_keys=[SOL])[SOL].all(), "a bridged link is left over"
     div = inputs.graph_dt1.node_attrs(attr_keys=[NID, "div_cost"])
     na = sol.node_attrs(attr_keys=[NID, "t", "mask", SOL]).filter(pl.col(SOL))
     ea = sol.edge_attrs(attr_keys=[ES, ET, SOL]).filter(pl.col(SOL))

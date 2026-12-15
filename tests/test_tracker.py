@@ -44,6 +44,16 @@ def _check_solution(sol: td.graph.BaseGraph, cand_geff: Path) -> None:
     assert (dt >= 1).all()
 
 
+def test_evaluate_counts_cells_without_links(movie_b: Path) -> None:
+    gt, pred = gt_tracks(movie_b), gt_tracks(movie_b)
+    convert_to_3d(gt)
+    convert_to_3d(pred)
+    # links flagged as ``track`` flags them, then every cell left without a link
+    pred.add_edge_attr_key(td.DEFAULT_ATTR_KEYS.SOLUTION, pl.Boolean, True)
+    pred.bulk_remove_edges(pred.edge_ids())
+    assert evaluate(pred, gt)["DET"] == 1.0
+
+
 def test_track_and_save(movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path):
     sol = track(candidate=cand_geff, context=ctx_geff, config=CFG)
     _check_solution(sol, cand_geff)
