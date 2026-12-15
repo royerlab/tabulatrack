@@ -113,7 +113,8 @@ as scripts with `# %%` cells ([`examples/raw/`](examples/raw)):
 | `03_denovo_widget` | your own annotations, in napari (`[napari]` extra) |
 | `00_data_formats` | how to build the inputs from each format |
 
-They download a small CTC dataset (PhC-C2DH-U373) on first run.
+They download a small CTC dataset on first run (PhC-C2DH-U373; the widget example
+DIC-C2DH-HeLa, which has divisions).
 
 ## Inputs
 
