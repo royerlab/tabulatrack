@@ -1,0 +1,20 @@
+{
+  "title": "TabulaTrack",
+  "upload_type": "software",
+  "description": "<p>Few-shot cell tracking with a tabular foundation model. Every candidate link between two detections becomes a table row; TabPFN-3.5 scores the links of a new movie from a few hundred labelled links (the <em>context</em>), with no training; an integer linear program then picks a valid lineage.</p><p>Code: <a href=\"https://github.com/royerlab/tabulatrack\">https://github.com/royerlab/tabulatrack</a>. Package: <a href=\"https://pypi.org/project/tabulatrack\">https://pypi.org/project/tabulatrack</a>.</p>",
+  "creators": [
+    {"name": "Huijben, Teun A. P. M.", "affiliation": "Biohub", "orcid": "0000-0002-8984-2882"},
+    {"name": "Bragantini, Jordão", "affiliation": "Biohub", "orcid": "0000-0001-7652-2735"},
+    {"name": "Royer, Loïc A.", "affiliation": "Biohub", "orcid": "0000-0002-9991-9724"}
+  ],
+  "license": "bsd-3-clause",
+  "access_right": "open",
+  "keywords": [
+    "cell tracking",
+    "tabular foundation models",
+    "few-shot learning",
+    "microscopy",
+    "Cell Tracking Challenge",
+    "napari"
+  ]
+}
