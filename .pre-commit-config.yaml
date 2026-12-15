@@ -37,7 +37,7 @@ repos:
         files: "^src/"
         additional_dependencies: [numpy, polars]
 
-  # examples: examples/raw/*.py is the source; every commit rewrites
+  # examples: examples/raw/*.py is the source; a commit that touches examples/ rewrites
   # examples/notebooks/*.ipynb from it (one way: edits in a notebook are overwritten)
   - repo: local
     hooks:

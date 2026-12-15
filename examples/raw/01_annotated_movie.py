@@ -13,9 +13,9 @@
 
 # %%
 from tabulatrack import TrackerConfig, track
-from tabulatrack.datasets import ctc_tracks, fetch_ctc
+from tabulatrack.datasets import fetch_ctc
 from tabulatrack.evaluate import evaluate
-from tabulatrack.io import candidate_graph, from_ctc, save_tracks
+from tabulatrack.io import candidate_graph, ctc_tracks, from_ctc, save_tracks
 
 ds = fetch_ctc("PhC-C2DH-U373")  # downloads ~43 MB into data/ once
 

@@ -1,6 +1,8 @@
 """Draw docs/figures/data_formats.png: from your data to the two graphs to tracks.
 
 Run: ``python docs/figures/scripts/make_dataformats_figure.py`` (writes docs/figures).
+The committed figures use Nimbus Sans (Linux); elsewhere the text falls back to DejaVu
+Sans and the figures come out slightly different.
 
 Two colours carry the data: yellow is the context (labelled links), purple is the
 movie to track, from the input files through the rows of the table to the saved

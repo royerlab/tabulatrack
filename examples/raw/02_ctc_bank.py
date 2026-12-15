@@ -12,9 +12,9 @@
 # %%
 from tabulatrack import TrackerConfig, track
 from tabulatrack.bank import load_bank
-from tabulatrack.datasets import ctc_tracks, fetch_ctc
+from tabulatrack.datasets import fetch_ctc
 from tabulatrack.evaluate import evaluate
-from tabulatrack.io import candidate_graph, save_tracks
+from tabulatrack.io import candidate_graph, ctc_tracks, save_tracks
 
 ds = fetch_ctc("PhC-C2DH-U373")
 candidate_graph(

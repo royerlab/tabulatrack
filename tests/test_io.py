@@ -9,7 +9,7 @@ from conftest import DIV_T, N_CELLS, T, gt_tracks
 from hoct import load_array
 
 from tabulatrack.features import ES, load_edge_data
-from tabulatrack.io import candidate_graph, from_tracks
+from tabulatrack.io import candidate_graph, ctc_tracks, from_tracks
 
 
 def test_formats_give_identical_rows(movie_b: Path, tmp_path: Path) -> None:
@@ -54,6 +54,16 @@ def test_context_labels_true_links_and_division(ctx_geff: Path) -> None:
     assert np.unique(d.src[div]).size == 1
     # is_div marks the links out of the dividing cell
     assert set(d.src[d.is_div].tolist()) == set(d.src[div].tolist())
+
+
+def test_ctc_tracks(movie_a: Path) -> None:
+    gt = ctc_tracks(movie_a / "01")
+    assert "z" in gt.node_attr_keys()
+    # 5 cells x 8 frames, the parent's 4 frames and 2 x 4 daughter frames
+    n_nodes = (N_CELLS - 1) * T + DIV_T + 2 * (T - DIV_T)
+    assert gt.num_nodes() == n_nodes
+    # every cell has one parent link, except the 6 cells of the first frame
+    assert gt.num_edges() == n_nodes - N_CELLS
 
 
 def test_from_tracks_matches_from_ctc(

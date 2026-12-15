@@ -5,12 +5,6 @@ import pytest
 from tabulatrack import datasets
 
 
-def test_ctc_tracks(movie_a: Path) -> None:
-    gt = datasets.ctc_tracks(movie_a / "01")
-    assert "z" in gt.node_attr_keys()
-    assert gt.num_edges() > 0 and gt.num_nodes() > 6
-
-
 def test_fetch_ctc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = []
 
