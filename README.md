@@ -28,15 +28,40 @@ classifier flags divisions, and an integer linear program (ILP) picks the tracks
 
 ## Install
 
-Python 3.11 or 3.12.
+Python 3.11 or 3.12, in a fresh environment (TabulaTrack pins its main dependencies).
+
+**conda**
 
 ```bash
+conda create -n tabulatrack python=3.12
+conda activate tabulatrack
 pip install tabulatrack
-# or, in a uv project
-uv add tabulatrack
-# latest development version
-pip install git+https://github.com/royerlab/tabulatrack
 ```
+
+**uv**
+
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install tabulatrack
+```
+
+In an existing uv project: `uv add tabulatrack`.
+
+The napari widget needs the `napari` extra: `pip install "tabulatrack[napari]"`.
+
+**Development**
+
+```bash
+git clone https://github.com/royerlab/tabulatrack
+cd tabulatrack
+uv sync --extra test-napari --extra dev
+uv run pre-commit install
+uv run pytest
+```
+
+The latest development version without cloning:
+`pip install git+https://github.com/royerlab/tabulatrack`.
 
 ### TabPFN weights
 
