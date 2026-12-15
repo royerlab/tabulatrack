@@ -8,11 +8,15 @@
 #
 # ![From your data to tracks](../../docs/figures/data_formats.png)
 #
-# - **Movie to track**: a segmentation + the raw images, as a folder of frames, a TIFF
-#   stack, a Zarr store or an array; or a candidate GEFF built before.
-# - **Context**: a CTC sequence, your own tracks (GEFF with masks), or a context GEFF
-#   built before.
+# - **Movie to track, 5 options**: a segmentation + the raw images as (A) folders of
+#   frames, (B) TIFF stacks, (C) Zarr stores or (D) an array in memory; or (E) a
+#   candidate GEFF built before.
+# - **Context, 3 options**: (A) a CTC sequence, (B) your own tracks (GEFF with masks),
+#   or (C) a context GEFF built before.
 # - **Output**: GEFF or a CTC result folder.
+#
+# You need one option for the movie and one for the context; this notebook runs them
+# all.
 #
 # Images and segmentations are read with `hoct.load_array`; other microscopy formats
 # need `pip install "hoct[bioio]"`. Positions and sizes are in pixels: context and movie
@@ -34,7 +38,11 @@ ds = fetch_ctc("PhC-C2DH-U373")
 labels_dir, images_dir = ds / "02_ERR_SEG", ds / "02"
 
 # %% [markdown]
-# ## Movie to track
+# ## Movie to track: 5 options (A-E)
+#
+# Five ways to get the candidate graph of the movie; pick one. A-D build it with
+# `candidate_graph` from a segmentation and the raw images, in four formats. E reuses
+# a graph built before.
 #
 # ### A. Folders with one TIFF per frame (the CTC layout)
 
@@ -44,7 +52,7 @@ candidate_graph(
 )
 
 # %% [markdown]
-# ### B. One TIFF stack each, shape (T, [Z,] Y, X)
+# ### B. TIFF stacks, shape (T, [Z,] Y, X)
 
 # %%
 tifffile.imwrite("out/labels.tif", np.asarray(load_array(labels_dir)))
@@ -70,7 +78,7 @@ candidate_graph(
 )
 
 # %% [markdown]
-# ### D. A segmentation in memory
+# ### D. Segmentation in memory (an array)
 #
 # The labels can be an array (e.g. straight from your segmentation model). The raw
 # images must be on disk: their path is stored in the GEFF and read again while tracking
@@ -83,14 +91,16 @@ candidate_graph(
 )
 
 # %% [markdown]
-# ### E. A candidate GEFF built before
+# ### E. Candidate GEFF built before
 #
 # Any GEFF written by `candidate_graph` is ready: pass its path to `track`.
 
 # %% [markdown]
-# ## Context
+# ## Context: 3 options (A-C)
 #
-# ### A. A CTC training sequence
+# Three ways to get the context graph (labelled links); pick one.
+#
+# ### A. CTC training sequence
 #
 # Download a dataset from https://celltrackingchallenge.net/2d-datasets/ (or 3D).
 # Candidates come from the CTC segmentation `01_ERR_SEG`, labels from `01_GT/TRA`.
@@ -122,7 +132,7 @@ from_tracks(
 )
 
 # %% [markdown]
-# ### C. A context GEFF built before
+# ### C. Context GEFF built before
 #
 # Any GEFF written by `from_ctc` or `from_tracks` (it has the link labels `edge_is_gt`
 # and `is_div`). Several contexts can be pooled:
@@ -130,6 +140,8 @@ from_tracks(
 
 # %% [markdown]
 # ## Track and save
+#
+# Any movie option goes with any context option; here movie A with context B.
 
 # %%
 solution = track(candidate="out/formats_folder.geff", context="out/ctx_tracks.geff")

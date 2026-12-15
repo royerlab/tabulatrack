@@ -3888,6 +3888,7 @@ dependencies = [
     { name = "ilpy" },
     { name = "pooch" },
     { name = "py-ctcmetrics" },
+    { name = "scikit-learn" },
     { name = "tabpfn" },
     { name = "tracksdata" },
 ]
@@ -3947,6 +3948,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test'" },
     { name = "pytest-cov", marker = "extra == 'test-napari'" },
     { name = "pytest-qt", marker = "extra == 'test-napari'" },
+    { name = "scikit-learn", specifier = "<1.10" },
     { name = "scikit-learn", marker = "extra == 'test'" },
     { name = "scikit-learn", marker = "extra == 'test-napari'" },
     { name = "structured-data-models", marker = "extra == 'tabfm'", specifier = "==0.2.1" },

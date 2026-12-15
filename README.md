@@ -65,10 +65,26 @@ The latest development version without cloning:
 
 ### TabPFN weights
 
-TabPFN-3.5 weights are distributed by Prior Labs under their own licence. Accept the
-licence for TabPFN-3.5 at <https://ux.priorlabs.ai>, then either log in when tabpfn asks
-on first use, or put your token in `~/.cache/tabpfn/auth_token` (or the `TABPFN_TOKEN`
-environment variable). The weights are downloaded once and cached.
+TabPFN-3.5 weights are distributed by Prior Labs under their own licence, which you accept
+once. Your data stays on your machine: only the API key is sent.
+
+1. Register or log in at <https://ux.priorlabs.ai>.
+2. Accept the TabPFN-3.5 licence on the Licenses tab.
+3. Copy your API key from <https://ux.priorlabs.ai/account>.
+4. Save the key in the file tabpfn reads. This works everywhere: scripts, notebooks, napari.
+
+   ```bash
+   mkdir -p ~/.cache/tabpfn
+   echo "<your-api-key>" > ~/.cache/tabpfn/auth_token
+   ```
+
+The first `track` then downloads the weights (about 0.9 GB), once: this can take a few
+minutes. The key is personal: keep it out of notebooks and scripts you share.
+
+Steps 3 and 4 can be skipped only when you run from a terminal on a computer with a browser
+(a script or the command line): tabpfn then opens the browser on first use and saves the
+key itself. It does not do so from a notebook, on a cluster or over SSH: save the key as
+in step 4.
 
 ### ILP solver
 
@@ -153,6 +169,9 @@ save_tracks(solution, out="tracks.geff")  # GEFF
 save_tracks(solution, out="01_RES", ctc=True)  # CTC result folder
 ```
 
+`track` prints each stage as it starts (scoring, ILP, gap filling); pass
+`verbose=False` to silence it.
+
 **The CTC context bank** holds labelled links from the 32 CTC training sequences of the
 paper (7 true links and 1 division per sequence, with the false links they imply). It
 ignores pixel size and anisotropy across datasets: a starting point, which your own
@@ -177,7 +196,8 @@ tabulatrack track movie.geff --bank -o tracks.geff                # no labels
 `TrackerConfig.ctc()` (default) is the configuration used on all 16 CTC datasets,
 `TrackerConfig.bacteria()` the one used on the bacteria benchmark (scorer: Causilo,
 `pip install "tabulatrack[tabfm]"`).
-TabPFN runs on the GPU by default; use `TrackerConfig(device="cpu")` without one.
+TabPFN runs on the GPU when there is one (CUDA, or MPS on Apple silicon) and on the
+CPU otherwise, which is slow; set it yourself with `TrackerConfig(device="cpu")`.
 If the raw images have moved since the graph was built, pass them to
 `track(..., images=path_or_array)`.
 The paper's results were made with tabpfn 9.2; tabpfn 10.3 (installed) gives the same

@@ -40,7 +40,8 @@ candidate_graph(
 # ## Track
 #
 # `TrackerConfig.ctc()` is the default, the configuration of the paper. TabPFN runs on
-# the GPU; set `TrackerConfig(device="cpu")` without one.
+# the GPU when there is one (CUDA, or MPS on Apple silicon), and on the CPU otherwise,
+# which is slow.
 
 # %%
 solution = track(

@@ -60,6 +60,25 @@ def test_track_and_save(movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path
     assert len(list(res.glob("mask*.tif"))) == 8
 
 
+def test_track_reports_its_stages(
+    cand_geff: Path, ctx_geff: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    track(cand_geff, ctx_geff, config=CFG)
+    assert "scoring the links with tabpfn-v3.5 on cpu" in caplog.text
+    assert "solving the ILP" in caplog.text and "done:" in caplog.text
+    caplog.clear()
+    track(cand_geff, ctx_geff, config=CFG, verbose=False)
+    assert not [r for r in caplog.records if r.name == "tabulatrack"]
+
+
+def test_default_device_is_the_one_tabpfn_picks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert TrackerConfig().device in ("cuda", "mps", "cpu")
+    monkeypatch.setenv("TABPFN_EXCLUDE_DEVICES", "cuda,mps")  # no GPU
+    assert TrackerConfig().device == "cpu"
+
+
 def test_track_pooled_with_bank(cand_geff: Path, ctx_geff: Path, bank_npz: Path):
     # with the bank, the context has 6 divisions: enough to fit the division head
     cfg = replace(TrackerConfig.bank(), device="cpu")

@@ -4,7 +4,6 @@ Needs the ``test-napari`` extra; skipped without it.
 """
 
 import os
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -339,12 +338,6 @@ def test_setup_error_restores_the_track_button(
 def test_start_without_inputs_does_nothing(widget: W.TabulaTrackWidget) -> None:
     widget.start()
     assert widget.track_btn.isEnabled() and widget.phase == 0
-
-
-def test_device_falls_back_to_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert W._device() in ("cpu", "cuda")
-    monkeypatch.setitem(sys.modules, "torch", None)
-    assert W._device() == "cpu"
 
 
 # Annotate

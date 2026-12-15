@@ -59,6 +59,7 @@ from tabulatrack.napari.session import (
     is_2d,
     tracker_graph,
 )
+from tabulatrack.tracker import TrackerConfig
 
 NAME = "TabulaTrack"
 PHASES = ("Setup", "Annotate", "Edit")
@@ -86,15 +87,6 @@ EDIT_TABS = {
     "Tracks List": {"widget": TrackListWidget, "location": "right"},
     "Editing && Selection": {"widget": EditingSelectionWidget, "location": "right"},
 }
-
-
-def _device() -> str:
-    try:
-        import torch
-
-        return "cuda" if torch.cuda.is_available() else "cpu"
-    except ImportError:
-        return "cpu"
 
 
 def _save_zarr(data: Any, path: Path) -> Path:
@@ -330,8 +322,8 @@ class TabulaTrackWidget(QWidget):
         self.preset = QComboBox()
         self.preset.addItems(["CTC", "bacteria"])
         self.device = QComboBox()
-        self.device.addItems(["cuda", "cpu"])
-        self.device.setCurrentText(_device())
+        self.device.addItems(["cuda", "mps", "cpu"])
+        self.device.setCurrentText(TrackerConfig().device)
         box.setToolTip(
             "Context: links whose answer is known (true or false). TabulaTrack\n"
             "learns from them, without training, to score the links of this movie."
@@ -360,7 +352,9 @@ class TabulaTrackWidget(QWidget):
             "the Cell Tracking Challenge. bacteria: Causilo scorer, higher\n"
             "appearance cost, no gap bridging (tuned on bacteria colonies)."
         )
-        self.device.setToolTip("Where the scorer runs; cuda needs a GPU.")
+        self.device.setToolTip(
+            "Where the scorer runs: cuda (NVIDIA GPU), mps (Apple silicon) or cpu."
+        )
         form.addRow("Preset", self.preset)
         form.addRow("Device", self.device)
         lay.addLayout(form)
@@ -569,7 +563,6 @@ class TabulaTrackWidget(QWidget):
     def _setup(self, job: dict[str, Any]) -> Any:
         from tabulatrack.bank import load_bank
         from tabulatrack.io import candidate_graph, from_ctc
-        from tabulatrack.tracker import TrackerConfig
 
         work: Path = job["work"]
         if job["candidate"] is None and job["images"] is None:

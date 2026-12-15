@@ -23,4 +23,5 @@ The numbers in the figure mark which example uses each input and output:
 The examples download a small Cell Tracking Challenge dataset (PhC-C2DH-U373, 43 MB)
 into `data/` on first run (`tabulatrack.datasets.fetch_ctc`) and write their outputs to
 `out/`, both relative to where you run them. TabPFN runs on the GPU (about 2 minutes per
-example on one RTX 3090).
+example on one RTX 3090). The very first run also downloads the TabPFN weights (about
+0.9 GB).

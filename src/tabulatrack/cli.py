@@ -85,7 +85,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=PRESETS,
         help="preset (default: bank with only --bank, else ctc)",
     )
-    t.add_argument("--device", help="torch device, e.g. cuda or cpu")
+    t.add_argument("--device", help="torch device: cuda, mps or cpu")
     t.add_argument("--images", help="raw images, if moved since the graph was built")
     t.add_argument("-o", "--out", required=True, help="output GEFF or CTC folder")
     t.add_argument("--ctc-out", action="store_true", help="write a CTC result folder")

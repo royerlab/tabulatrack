@@ -1,3 +1,5 @@
+import logging
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -24,6 +26,19 @@ from tabulatrack.features import (
 from tabulatrack.fill_gaps import InverseGradient, fill_gaps
 from tabulatrack.scorers import make_classifier
 from tabulatrack.solver import parental_softmax, solve
+
+# the stages of ``track``, printed when it is verbose
+log = logging.getLogger("tabulatrack")
+_out = logging.StreamHandler(sys.stdout)
+_out.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s", "%H:%M:%S"))
+log.addHandler(_out)
+
+
+def _default_device() -> str:
+    # as TabPFN picks it: cuda, else mps (Apple silicon), else cpu
+    from tabpfn.utils import infer_devices
+
+    return str(infer_devices("auto")[0].type)
 
 
 @dataclass(frozen=True)
@@ -73,7 +88,7 @@ class TrackerConfig:
         default_factory=lambda: {"num_iter": 5, "smoothing": 0}
     )
 
-    device: str = "cuda"
+    device: str = field(default_factory=_default_device)
 
     @classmethod
     def ctc(cls) -> "TrackerConfig":
@@ -199,6 +214,7 @@ def score_edges(inputs: TrackerInputs, cfg: TrackerConfig) -> np.ndarray:
     The scorer is fitted on ``n_draws`` context samples and the predictions are
     averaged.
     """
+    log.info("scoring the links with %s on %s", cfg.model, cfg.device)
     clf = _classifier(cfg)
     d_ctx, X_infer = inputs.d_ctx, inputs.d_infer.X
     if not cfg.context_sampling:
@@ -209,6 +225,7 @@ def score_edges(inputs: TrackerInputs, cfg: TrackerConfig) -> np.ndarray:
     hard_take = min(round(cfg.hard_rank_frac * hard_pool.size), cfg.n_regular)
     draws = []
     for k in range(cfg.n_draws):
+        log.info("fit %d of %d", k + 1, cfg.n_draws)
         seed_k = cfg.seed + k
         ctx_idx = sample_context(d_ctx.info, cfg.n_regular, cfg.ctx_neg_per_pos, seed_k)
         if hard_pool.size and hard_take:
@@ -244,6 +261,7 @@ def _solver_config(inputs: TrackerInputs, cfg: TrackerConfig, sim: np.ndarray) -
     )
     if not cfg.div_head:
         return config
+    log.info("scoring the divisions")
     head = div_head.fit_head(inputs.d_ctx, _classifier(cfg), cfg.div_head_neg, cfg.seed)
     if head is None:
         return config
@@ -297,6 +315,7 @@ def _bridge_and_fill(
 ) -> td.graph.BaseGraph:
     if cfg.gap_bridge <= 0.0:
         return _solution_graph(inputs.graph_dt1, ids)
+    log.info("bridging and filling gaps")
     d2 = load_edge_data(inputs.candidate_path, max_delta_t=2, raw=True)
     bridges = postprocess.find_bridges(
         inputs.d_infer,
@@ -329,14 +348,9 @@ def solve_from_proba(
     gap filling.
     """
     sim, tgt_ids, orphan = parental_softmax(proba, inputs.d_infer.tgt, cfg.temperature)
-    ids = solve(
-        inputs.graph_dt1,
-        inputs.d_infer.eid,
-        sim,
-        tgt_ids,
-        orphan,
-        _solver_config(inputs, cfg, sim),
-    )
+    config = _solver_config(inputs, cfg, sim)
+    log.info("solving the ILP")
+    ids = solve(inputs.graph_dt1, inputs.d_infer.eid, sim, tgt_ids, orphan, config)
     kept = _repair(inputs, cfg, proba, np.asarray(ids))
     return _bridge_and_fill(inputs, cfg, kept)
 
@@ -346,6 +360,7 @@ def track(
     context: Context | Sequence[Context],
     config: TrackerConfig | None = None,
     images: Any = None,
+    verbose: bool = True,
 ) -> td.graph.BaseGraph:
     """Track a movie.
 
@@ -363,6 +378,8 @@ def track(
     images : str, Path or array, optional
         Raw images of the movie, for gap filling. By default they are read from the
         path stored in the candidate GEFF; pass them when the images have moved.
+    verbose : bool, optional
+        Print each stage as it starts (the default).
 
     Returns
     -------
@@ -370,5 +387,11 @@ def track(
         The tracks: the cells and the selected links.
     """
     cfg = config or TrackerConfig.ctc()
+    log.setLevel(logging.INFO if verbose else logging.WARNING)
+    log.info("loading the candidate graph and the context")
     inputs = load_inputs(candidate, context, images)
-    return solve_from_proba(inputs, cfg, score_edges(inputs, cfg))
+    n_links, n_ctx = inputs.d_infer.y.size, inputs.d_ctx.y.size
+    log.info("%d candidate links, %d context links", n_links, n_ctx)
+    pred = solve_from_proba(inputs, cfg, score_edges(inputs, cfg))
+    log.info("done: %d cells, %d links", pred.num_nodes(), pred.num_edges())
+    return pred

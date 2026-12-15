@@ -12,6 +12,7 @@ authors = [{ name = "Royer Lab" }]
 classifiers = ["Framework :: napari"]
 dependencies = [
     "tabpfn==10.3.0",
+    "scikit-learn<1.10",  # tabpfn 10.3 imports a helper that scikit-learn 1.10 removed
     "hoct==0.4.0",
     "tracksdata==0.1.0rc14",
     "ilpy>=0.7",  # 0.6 misreads token-server Gurobi licences; 0.6.1 crashes at exit
