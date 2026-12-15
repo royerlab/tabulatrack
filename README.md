@@ -81,10 +81,9 @@ once. Your data stays on your machine: only the API key is sent.
 The first `track` then downloads the weights (about 0.9 GB), once: this can take a few
 minutes. The key is personal: keep it out of notebooks and scripts you share.
 
-Steps 3 and 4 can be skipped only when you run from a terminal on a computer with a browser
-(a script or the command line): tabpfn then opens the browser on first use and saves the
-key itself. It does not do so from a notebook, on a cluster or over SSH: save the key as
-in step 4.
+From a terminal on a computer with a browser, steps 3 and 4 are optional: tabpfn opens the
+browser on first use and saves the key itself (not from a notebook, on a cluster or over
+SSH).
 
 ### ILP solver
 
@@ -169,9 +168,6 @@ solution = track(
 save_tracks(solution, out="tracks.geff")  # GEFF
 save_tracks(solution, out="01_RES", ctc=True)  # CTC result folder
 ```
-
-`track` prints each stage as it starts (scoring, ILP, gap filling); pass
-`verbose=False` to silence it.
 
 **The CTC context bank** holds labelled links from the 32 CTC training sequences of the
 paper (7 true links and 1 division per sequence, with the false links they imply). It

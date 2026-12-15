@@ -28,8 +28,9 @@ from tabulatrack.fill_gaps import InverseGradient, fill_gaps
 from tabulatrack.scorers import make_classifier
 from tabulatrack.solver import parental_softmax, solve
 
-# the stages of ``track``, printed when it is verbose
+# the stages of ``track``, printed as they start; ``log.setLevel("WARNING")`` silences
 log = logging.getLogger("tabulatrack")
+log.setLevel(logging.INFO)
 _out = logging.StreamHandler(sys.stdout)
 _out.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s", "%H:%M:%S"))
 log.addHandler(_out)
@@ -371,7 +372,6 @@ def track(
     context: Context | Sequence[Context],
     config: TrackerConfig | None = None,
     images: Any = None,
-    verbose: bool = True,
 ) -> td.graph.BaseGraph:
     """Track a movie.
 
@@ -389,8 +389,6 @@ def track(
     images : str, Path or array, optional
         Raw images of the movie, for gap filling. By default they are read from the
         path stored in the candidate GEFF; pass them when the images have moved.
-    verbose : bool, optional
-        Print each stage as it starts (the default).
 
     Returns
     -------
@@ -398,7 +396,6 @@ def track(
         The tracks: the cells and the selected links.
     """
     cfg = config or TrackerConfig.ctc()
-    log.setLevel(logging.INFO if verbose else logging.WARNING)
     log.info("loading the candidate graph and the context")
     inputs = load_inputs(candidate, context, images)
     n_links, n_ctx = inputs.d_infer.y.size, inputs.d_ctx.y.size

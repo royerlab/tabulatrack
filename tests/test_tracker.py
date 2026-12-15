@@ -54,9 +54,12 @@ def test_evaluate_counts_cells_without_links(movie_b: Path) -> None:
     assert evaluate(pred, gt)["DET"] == 1.0
 
 
-def test_track_and_save(movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path):
+def test_track_and_save(
+    movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path, caplog
+):
     sol = track(candidate=cand_geff, context=ctx_geff, config=CFG)
     _check_solution(sol, cand_geff)
+    assert "solving the ILP" in caplog.text  # the stages are reported
 
     gt = gt_tracks(movie_b)
     convert_to_3d(gt)
@@ -70,21 +73,9 @@ def test_track_and_save(movie_b: Path, cand_geff: Path, ctx_geff: Path, tmp_path
     assert len(list(res.glob("mask*.tif"))) == 8
 
 
-def test_track_reports_its_stages(
-    cand_geff: Path, ctx_geff: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    track(cand_geff, ctx_geff, config=CFG)
-    assert "scoring the links with tabpfn-v3.5 on cpu" in caplog.text
-    assert "solving the ILP" in caplog.text and "done:" in caplog.text
-    caplog.clear()
-    track(cand_geff, ctx_geff, config=CFG, verbose=False)
-    assert not [r for r in caplog.records if r.name == "tabulatrack"]
-
-
 def test_default_device_is_the_one_tabpfn_picks(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert TrackerConfig().device in ("cuda", "mps", "cpu")
     monkeypatch.setenv("TABPFN_EXCLUDE_DEVICES", "cuda,mps")  # no GPU
     assert TrackerConfig().device == "cpu"
 

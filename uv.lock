@@ -3914,7 +3914,6 @@ tabfm = [
 test = [
     { name = "pytest" },
     { name = "pytest-cov" },
-    { name = "scikit-learn" },
 ]
 test-napari = [
     { name = "napari" },
@@ -3923,7 +3922,6 @@ test-napari = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-qt" },
-    { name = "scikit-learn" },
     { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "zarr", version = "3.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
@@ -3949,8 +3947,6 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test-napari'" },
     { name = "pytest-qt", marker = "extra == 'test-napari'" },
     { name = "scikit-learn", specifier = "<1.10" },
-    { name = "scikit-learn", marker = "extra == 'test'" },
-    { name = "scikit-learn", marker = "extra == 'test-napari'" },
     { name = "structured-data-models", marker = "extra == 'tabfm'", specifier = "==0.2.1" },
     { name = "tabdpt", marker = "extra == 'tabfm'", specifier = "==1.3.1" },
     { name = "tabicl", marker = "extra == 'tabfm'", specifier = "==2.2.0" },

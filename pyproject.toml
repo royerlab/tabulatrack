@@ -29,7 +29,7 @@ tabfm = [
     "catboost==1.2.10",
 ]
 napari = ["napari-track-edit==1.1.0", "napari>=0.9", "pyqt6", "zarr"]
-test = ["pytest", "pytest-cov", "scikit-learn"]
+test = ["pytest", "pytest-cov"]
 test-napari = ["tabulatrack[test,napari]", "pytest-qt"]
 dev = ["pre-commit"]
 
