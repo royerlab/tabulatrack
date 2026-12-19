@@ -20,17 +20,16 @@ from napari.qt.threading import thread_worker
 from napari.utils.colormaps import DirectLabelColormap
 from napari.utils.key_bindings import coerce_keybinding
 from napari.utils.notifications import show_info, show_warning
+from napari_track_edit._nte_app import NTEApp
 from napari_track_edit.application_menus.editing_selection_menu import (
     EditingSelectionWidget,
 )
-from napari_track_edit.application_menus.menu_manager import MenuManager
 from napari_track_edit.application_menus.track_list_widget import TrackListWidget
 from napari_track_edit.application_menus.visualization_widget import (
     VisualizationWidget,
 )
 from napari_track_edit.data_views.keybindings_config import KEYMAP
 from napari_track_edit.data_views.views.tree_view.tree_widget import TreeWidget
-from napari_track_edit.data_views.views_coordinator.tracks_viewer import TracksViewer
 from qtpy.QtCore import Qt, QTimer
 from qtpy.QtWidgets import (
     QButtonGroup,
@@ -158,7 +157,8 @@ class TabulaTrackWidget(QWidget):
     def __init__(self, viewer: napari.Viewer) -> None:
         super().__init__()
         self.viewer = viewer
-        self.tracks_viewer = TracksViewer.get_instance(viewer)
+        self.app = NTEApp.get_instance(viewer)
+        self.tracks_viewer = self.app.tracks_viewer
         self.session: Session | None = None
         self.queries: list[Query] = []
         self.steps: list[tuple[Query, bool]] = []  # questions passed, and if answered
@@ -554,7 +554,10 @@ class TabulaTrackWidget(QWidget):
             return
         self.track_btn.setEnabled(False)
         self._start_sweep(self.track_btn, "Tracking…")
-        worker = thread_worker(self._setup, progress={"desc": "TabulaTrack"})(job)
+        # ignore_errors: _on_error reports them; re-raised in a slot, PyQt6 aborts
+        worker = thread_worker(
+            self._setup, progress={"desc": "TabulaTrack"}, ignore_errors=True
+        )(job)
         worker.yielded.connect(self.status.setText)
         worker.returned.connect(self._on_setup_done)
         worker.errored.connect(self._on_error)
@@ -620,9 +623,8 @@ class TabulaTrackWidget(QWidget):
         self.set_phase(1)
         self.status.setText("")
         self._show_tracks()
-        MenuManager(self.viewer) if self.tracks_viewer.menu_manager is None else None
-        self.tracks_viewer.menu_manager.initialize_menu(VIEW_TABS)
-        self.tracks_viewer.menu_manager.set_foreground_tabs([NAME])
+        self.app.menu_manager.initialize_menu(VIEW_TABS)
+        self.app.menu_manager.set_foreground_tabs([NAME])
         self._block_edits(True)
         self._next_batch()
 
@@ -861,7 +863,9 @@ class TabulaTrackWidget(QWidget):
         self._start_sweep(self.retrack_btn, "Retracking…")
         self.question.setText("Retracking: scoring every link and solving…")
         self.detail.setText("")
-        worker = thread_worker(lambda: self._quiet(self.session.retrack))()
+        worker = thread_worker(
+            lambda: self._quiet(self.session.retrack), ignore_errors=True
+        )()
         worker.returned.connect(self._on_retracked)
         worker.errored.connect(self._on_error)
         worker.start()
@@ -918,7 +922,7 @@ class TabulaTrackWidget(QWidget):
         self.ask_layer = None
         self.set_phase(2)
         self._block_edits(False)
-        manager = self.tracks_viewer.menu_manager
+        manager = self.app.menu_manager
         manager.initialize_menu(EDIT_TABS)
         tracks = self.tracks_viewer.tracks
         if tracks is not None:
@@ -986,8 +990,7 @@ class TabulaTrackLauncher(QWidget):
 
 def open_widget(viewer: napari.Viewer) -> TabulaTrackWidget:
     """Dock the TabulaTrack tab in ``viewer`` and return it."""
-    tv = TracksViewer.get_instance(viewer)
-    manager = tv.menu_manager or MenuManager(viewer)
+    manager = NTEApp.get_instance(viewer).menu_manager
     manager.initialize_menu({NAME: {"widget": TabulaTrackWidget, "location": "right"}})
     manager.set_tabbar_location("North")
     QTimer.singleShot(0, viewer.reset_view)

@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 2
 requires-python = ">=3.11, <3.13"
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'win32'",
@@ -1794,23 +1794,6 @@ wheels = [
 ]
 
 [[package]]
-name = "motile"
-version = "0.4.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "ilpy" },
-    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "structsvm" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/17/4817d148419f77df3e0fdcb41916d67cc77dc6d5b05ed0cb4865a3f69918/motile-0.4.0.tar.gz", hash = "sha256:10dd7dd3bcf586ef389148ca91aadeb163f05f50020b8acafcd4050b574f385d", size = 44576, upload-time = "2026-03-27T18:49:38.354Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/04/6b9c88ea5f874564838688485f79a8540458d81d0125d6cf5c5d8139ca24/motile-0.4.0-py3-none-any.whl", hash = "sha256:d4f7d6570f67bac2e7963904e78f938d9dad3222f6e2363a33621e77cdecaa86", size = 32941, upload-time = "2026-03-27T18:49:37.496Z" },
-]
-
-[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2008,24 +1991,23 @@ wheels = [
 
 [[package]]
 name = "napari-track-edit"
-version = "1.1.0"
-source = { registry = "https://pypi.org/simple" }
+version = "1.2.0a2.dev38+g71a37dd20"
+source = { git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e#71a37dd2022e2f172f71334ffd33c59f84458c1e" }
 dependencies = [
     { name = "blosc2" },
+    { name = "cmap" },
     { name = "dask", extra = ["array"] },
     { name = "fastplotlib" },
     { name = "fonticon-fontawesome6" },
     { name = "funtracks" },
     { name = "lxml-html-clean" },
     { name = "magicgui" },
-    { name = "motile" },
     { name = "napari" },
     { name = "napari-orthogonal-views" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "platformdirs" },
     { name = "psygnal" },
-    { name = "pydantic" },
     { name = "pygfx" },
     { name = "pyqtgraph" },
     { name = "qtpy" },
@@ -2036,10 +2018,6 @@ dependencies = [
     { name = "wgpu" },
     { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "zarr", version = "3.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/92/eb/bbbfb0a9e894bf941c38bd35b36d8d43b57867cc8e55f091ad3ae7b2e76b/napari_track_edit-1.1.0.tar.gz", hash = "sha256:b6530fc0744626386023fa17811c72c46b54b285eb55b8aa4b9a8af9fed56f03", size = 6523191, upload-time = "2026-10-08T16:59:08.921Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/3d/4f222212a958732e94d6fbf26606affa71ac2d4cfcc191334cf0191ab996/napari_track_edit-1.1.0-py3-none-any.whl", hash = "sha256:f312848965e3437fdb6f75683c4014de10cebbd4915168dd55a37a99545d298e", size = 244524, upload-time = "2026-10-08T16:59:06.987Z" },
 ]
 
 [[package]]
@@ -3744,20 +3722,6 @@ wheels = [
 ]
 
 [[package]]
-name = "structsvm"
-version = "0.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "ilpy" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/93/6f/7116252e13ce88a3fe4d04a3197afa12eeb60ca54daaaa6ccf442f53e361/structsvm-0.2.0.tar.gz", hash = "sha256:f457dc12718f886b604c461e3970bd186056e14f2eb403b1a27dfac165b6f581", size = 7380, upload-time = "2025-04-16T12:59:56.337Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/2c/6a37fa71d82ea628c3c1ce4a034df78e9b81a2b724de3af1f36a8b93ab18/structsvm-0.2.0-py3-none-any.whl", hash = "sha256:fa42375c863e08f5d431cd16f1515b2436d89ad56a85101a75b95825b51ed262", size = 6945, upload-time = "2025-04-16T12:59:54.693Z" },
-]
-
-[[package]]
 name = "structured-data-models"
 version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3934,8 +3898,8 @@ requires-dist = [
     { name = "ilpy", specifier = ">=0.7" },
     { name = "napari", marker = "extra == 'napari'", specifier = ">=0.9" },
     { name = "napari", marker = "extra == 'test-napari'", specifier = ">=0.9" },
-    { name = "napari-track-edit", marker = "extra == 'napari'", specifier = "==1.1.0" },
-    { name = "napari-track-edit", marker = "extra == 'test-napari'", specifier = "==1.1.0" },
+    { name = "napari-track-edit", marker = "extra == 'napari'", git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e" },
+    { name = "napari-track-edit", marker = "extra == 'test-napari'", git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e" },
     { name = "pooch", specifier = ">=1.8" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "py-ctcmetrics", specifier = "==1.2.2" },

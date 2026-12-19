@@ -19,6 +19,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import hoct
 from napari.layers._source import Source
 from napari.utils.key_bindings import coerce_keybinding
+from napari_track_edit._nte_app import NTEApp
 from napari_track_edit.data_views.views_coordinator.tracks_viewer import (
     TracksViewer,
 )
@@ -48,15 +49,18 @@ def cpu_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def reset_tracks_viewer() -> Any:
-    """napari-track-edit keeps one TracksViewer per process: start each test clean."""
-    if hasattr(TracksViewer, "_instance"):
-        del TracksViewer._instance
+    """napari-track-edit keeps one app and TracksViewer per process: start clean."""
+    for cls in (NTEApp, TracksViewer):
+        if hasattr(cls, "_instance"):
+            del cls._instance
     yield
     if hasattr(TracksViewer, "_instance"):
         inst = TracksViewer._instance
         if getattr(inst, "viewer", None) is not None:
             inst.viewer.keymap.clear()
-        del TracksViewer._instance
+    for cls in (NTEApp, TracksViewer):
+        if hasattr(cls, "_instance"):
+            del cls._instance
 
 
 @pytest.fixture
@@ -81,7 +85,7 @@ def annotating(
 
 
 def _tabs(w: W.TabulaTrackWidget) -> set[str]:
-    return set(w.tracks_viewer.menu_manager.menu_widgets)
+    return set(w.app.menu_manager.menu_widgets)
 
 
 def _truth(w: W.TabulaTrackWidget) -> bool:
@@ -104,6 +108,8 @@ def test_open_widget_docks_only_the_tabulatrack_tab(
 ) -> None:
     w = widget
     assert _tabs(w) == {W.NAME}
+    assert w.app is NTEApp.get_instance(w.viewer)
+    assert w.tracks_viewer is TracksViewer.get_instance(w.viewer)
     assert w.phase == 0
     assert w.data_box.isVisibleTo(w) and not w.annotate_box.isVisibleTo(w)
     assert w.phase_bar.labels[0].text().startswith("●")
@@ -118,13 +124,16 @@ def _flush() -> None:
 
 def test_plugin_menu_opens_closes_and_reopens(make_napari_viewer: Any) -> None:
     viewer = make_napari_viewer()
+    apps = []
     for _ in range(2):  # napari wraps the viewer in a new proxy each time
         viewer.window.add_plugin_dock_widget("tabulatrack", W.NAME)
         _flush()
         assert TracksViewer.get_instance(viewer).viewer is viewer
+        apps.append(NTEApp.get_instance())
         assert list(viewer.window.dock_widgets) == [W.NAME]  # the launcher is gone
         viewer.window.remove_dock_widget(viewer.window.dock_widgets[W.NAME])
         _flush()
+    assert apps[0] is apps[1] and apps[0].viewer is viewer  # not one app per proxy
 
 
 def test_row_labels_share_the_field_tooltip(widget: W.TabulaTrackWidget) -> None:
@@ -320,7 +329,6 @@ def test_setup_with_bank_and_presets(
     assert (tmp_path / "context.geff").exists()
 
 
-@pytest.mark.qt_no_exception_capture  # the worker also re-raises the error
 def test_setup_error_restores_the_track_button(
     widget: W.TabulaTrackWidget, tmp_path: Path, qtbot: Any
 ) -> None:
@@ -452,6 +460,27 @@ def test_retrack_now_mid_batch(annotating: W.TabulaTrackWidget, qtbot: Any) -> N
     assert w.session.n_changed is not None
 
 
+def test_retrack_error_restores_the_buttons(
+    annotating: W.TabulaTrackWidget, monkeypatch: pytest.MonkeyPatch, qtbot: Any
+) -> None:
+    w = annotating
+    assert w.session is not None
+    while not w.session.can_score():
+        w.decide(_truth(w))
+    qtbot.waitUntil(lambda: not w.busy, timeout=WAIT)
+
+    def fail() -> None:
+        raise RuntimeError("no solution")
+
+    monkeypatch.setattr(w.session, "retrack", fail)
+    w.retrack()
+    assert w.busy and not w.retrack_btn.isEnabled()
+    qtbot.waitUntil(lambda: w.status.text().startswith("Error"), timeout=WAIT)
+    assert "no solution" in w.status.text()
+    assert not w.busy and w.retrack_btn.isEnabled()
+    assert w.retrack_btn.text() == "Retrack now"
+
+
 def test_sweep_stops_and_ignores_stale_steps(
     widget: W.TabulaTrackWidget, qtbot: Any
 ) -> None:
@@ -536,7 +565,15 @@ def test_finish_hands_over_to_editing(
     for name in W.EDIT_ACTIONS:
         assert name not in w.tracks_viewer.__dict__
     assert w.tracks_viewer.tracking_layers.seg_layer.editable
+    assert len(w.tracks_viewer.tracks_list.tracks_list) == 1  # to save from there
     assert w.status.text().startswith("Answered 1 yes")
+    n = w._solution().num_nodes()
+    node = w.tracks_viewer.tracks.graph.node_ids()[0]
+    w.tracks_viewer.selected_nodes.add_list([node])
+    w.tracks_viewer.delete_node()  # an edit by napari-track-edit
+    assert w._solution().num_nodes() == n - 1
+    w.tracks_viewer.undo()
+    assert w._solution().num_nodes() == n
     w.decide(True)  # no questions in Edit
     w.flip()
     assert w.phase == 2
