@@ -9,7 +9,12 @@ description = "Cell Tracking with Tabular Foundation Models"
 requires-python = ">=3.11,<3.13"
 license = { text = "BSD 3-Clause License" }
 authors = [{ name = "Royer Lab" }]
-classifiers = ["Framework :: napari"]
+classifiers = [
+    "Framework :: napari",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 dependencies = [
     "tabpfn==10.3.0",
     "scikit-learn<1.10",  # tabpfn 10.3 imports a helper that scikit-learn 1.10 removed
