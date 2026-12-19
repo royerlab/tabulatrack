@@ -28,14 +28,7 @@ tabfm = [
     "tabdpt==1.3.1",
     "catboost==1.2.10",
 ]
-napari = [
-    # main after 1.2.0a1 (not on PyPI yet); PyPI refuses git pins: back to a release
-    # before the next tabulatrack release
-    "napari-track-edit @ git+https://github.com/live-image-tracking-tools/napari-track-edit@71a37dd2022e2f172f71334ffd33c59f84458c1e",
-    "napari>=0.9",
-    "pyqt6",
-    "zarr",
-]
+napari = ["napari-track-edit==1.2.0a2", "napari>=0.9", "pyqt6", "zarr"]
 test = ["pytest", "pytest-cov"]
 test-napari = ["tabulatrack[test,napari]", "pytest-qt"]
 dev = ["pre-commit"]
@@ -45,9 +38,6 @@ tabulatrack = "tabulatrack.cli:main"
 
 [project.entry-points."napari.manifest"]
 tabulatrack = "tabulatrack.napari:napari.yaml"
-
-[tool.hatch.metadata]
-allow-direct-references = true  # the git pin of napari-track-edit
 
 [tool.hatch.version]
 source = "vcs"

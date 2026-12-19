@@ -9,6 +9,7 @@
 [![PyPI](https://img.shields.io/pypi/v/tabulatrack.svg)](https://pypi.org/project/tabulatrack)
 [![Python](https://img.shields.io/pypi/pyversions/tabulatrack.svg)](https://pypi.org/project/tabulatrack)
 [![License: BSD 3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
+[![bioRxiv](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.12.16.774681-b31b1b.svg)](https://doi.org/10.64898/2026.12.16.774681)
 
 Few-shot cell tracking with a tabular foundation model. Every candidate link between two
 detections becomes a table row; TabPFN-3.5 scores the links of a new movie from a few
@@ -16,7 +17,8 @@ hundred labelled links (the *context*), with no training; an integer linear prog
 picks a valid lineage.
 
 > Paper: *TabulaTrack: Putting Few-Shot Cell Tracking on the Table*,
-> T. A. P. M. Huijben, J. Bragantini, L. A. Royer. arXiv: `TODO (link after arXiv)`.
+> T. A. P. M. Huijben, J. Bragantini, L. A. Royer. bioRxiv (2026).
+> [doi:10.64898/2026.12.16.774681](https://doi.org/10.64898/2026.12.16.774681)
 
 ![TabulaTrack overview](docs/figures/overview.png)
 
@@ -203,7 +205,14 @@ tracks on 31 of the 32 CTC pairs and the same mean scores.
 ## Citation
 
 ```bibtex
-TODO (BibTeX after arXiv)
+@article{huijben2026tabulatrack,
+  title   = {TabulaTrack: Putting Few-Shot Cell Tracking on the Table},
+  author  = {Huijben, Teun A. P. M. and Bragantini, Jord{\~a}o and Royer, Lo{\"i}c A.},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.16.774681},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.12.16.774681v1}
+}
 ```
 
 The CTC context bank is derived from the Cell Tracking Challenge training data. If you use

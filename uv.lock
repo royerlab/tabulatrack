@@ -1991,8 +1991,8 @@ wheels = [
 
 [[package]]
 name = "napari-track-edit"
-version = "1.2.0a2.dev38+g71a37dd20"
-source = { git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e#71a37dd2022e2f172f71334ffd33c59f84458c1e" }
+version = "1.2.0a2"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "blosc2" },
     { name = "cmap" },
@@ -2018,6 +2018,10 @@ dependencies = [
     { name = "wgpu" },
     { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "zarr", version = "3.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2c/79/5e31c22ec4bb1a28677025458b8e4fa6e8731a22d9a9285124f24d48a85f/napari_track_edit-1.2.0a2.tar.gz", hash = "sha256:4addb28a973a7e6bc2b0f479f61f68209d597440046cafa9e2ac098f3a336fc0", size = 6452588, upload-time = "2026-12-15T15:57:50Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/71/a5/0cbd86847def985eba4fc49627416bd24006b0d1907af4e64364aac03ce1/napari_track_edit-1.2.0a2-py3-none-any.whl", hash = "sha256:750beb4d0704eb11b7c0163e6817f4082828fd8e20e8fadb970e4dd590caed9b", size = 232599, upload-time = "2026-12-15T15:57:48.473Z" },
 ]
 
 [[package]]
@@ -3898,8 +3902,8 @@ requires-dist = [
     { name = "ilpy", specifier = ">=0.7" },
     { name = "napari", marker = "extra == 'napari'", specifier = ">=0.9" },
     { name = "napari", marker = "extra == 'test-napari'", specifier = ">=0.9" },
-    { name = "napari-track-edit", marker = "extra == 'napari'", git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e" },
-    { name = "napari-track-edit", marker = "extra == 'test-napari'", git = "https://github.com/live-image-tracking-tools/napari-track-edit?rev=71a37dd2022e2f172f71334ffd33c59f84458c1e" },
+    { name = "napari-track-edit", marker = "extra == 'napari'", specifier = "==1.2.0a2" },
+    { name = "napari-track-edit", marker = "extra == 'test-napari'", specifier = "==1.2.0a2" },
     { name = "pooch", specifier = ">=1.8" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "py-ctcmetrics", specifier = "==1.2.2" },

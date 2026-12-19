@@ -18,7 +18,6 @@ authors:
     given-names: Loïc A.
     orcid: "https://orcid.org/0000-0002-9991-9724"
     affiliation: Biohub
-# TODO: add the arXiv identifier (identifiers / url / year) once the preprint is out
 preferred-citation:
   type: article
   title: "TabulaTrack: Putting Few-Shot Cell Tracking on the Table"
@@ -35,3 +34,7 @@ preferred-citation:
       given-names: Loïc A.
       orcid: "https://orcid.org/0000-0002-9991-9724"
       affiliation: Biohub
+  journal: bioRxiv
+  year: 2026
+  doi: "10.64898/2026.12.16.774681"
+  url: "https://www.biorxiv.org/content/10.64898/2026.12.16.774681v1"
